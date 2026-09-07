@@ -10,10 +10,11 @@ history is:
 5. `5d508e1` — RL-Games SAPG adapter and external training entrypoint;
 6. `c16e219` — DexBench/Viser evaluation and playback.
 
-Runtime assets are cold-path only and are resolved under the user cache. The current
-working tree is based on `e78e0af3503febedb6573af7d5153df8f5a7d301`; the validation run
-records that SHA with `dirty=true` because this review was authorized to repair the tree
-without creating a commit. No Isaac backend or 4096x6 capacity claim is made.
+Runtime assets are cold-path only and are resolved under the user cache. The validation
+run below was executed before commit `62ddd06c539448e88a57befc8509491b8ebdb903`, so its
+`run_config.json` records parent `e78e0af3503febedb6573af7d5153df8f5a7d301` with
+`dirty=true`; that commit contains exactly the validated source changes. No Isaac backend
+or 4096x6 capacity claim is made.
 
 ## Local validation
 
@@ -37,8 +38,10 @@ Additional final-head evidence:
 
 - The command below used the complete default 600-tool pool and completed
   2 native epochs (12,288 frames) with finite displayed rewards `2.4493518` and
-  `2.5905395`. `run_config.json` records commit `e78e0af3503febedb6573af7d5153df8f5a7d301`,
-  branch `feat/simtoolreal-manager-based-mujoco`, and `dirty=true`.
+  `2.5905395`. Its `run_config.json` records parent commit
+  `e78e0af3503febedb6573af7d5153df8f5a7d301`, branch
+  `feat/simtoolreal-manager-based-mujoco`, and `dirty=true`; the validated changes were
+  then committed as `62ddd06c539448e88a57befc8509491b8ebdb903`.
 
   ```text
   uv run simtoolreal-train algo.num_envs=6144 training.device=cpu training.no_play=true training.log_root=/tmp/simtoolreal-unilab-final-workingtree-20260907 env.terminations.time_out.params.max_episode_steps=2 rl_games.params.config.expl_coef_block_size=1024 rl_games.params.config.horizon_length=2 rl_games.params.config.seq_length=1 rl_games.params.config.minibatch_size=6144 rl_games.params.config.central_value_config.minibatch_size=6144 rl_games.params.config.max_epochs=2 rl_games.params.config.save_frequency=1

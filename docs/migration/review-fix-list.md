@@ -606,9 +606,10 @@ SimToolReal MuJoCo smoke training 已通过，只能宣称“真实 MuJoCo SAPG 
 
 ### 9. 2026-09-07 最终 HEAD 修复后复核
 
-本节 supersedes the earlier conditional-review status above. 在未创建新 commit 的
-约束下，修复后的工作树仍以 `e78e0af3503febedb6573af7d5153df8f5a7d301` 为 HEAD，
-并由最终训练的 `run_config.json` 明确记录 `dirty=true`。
+本节 supersedes the earlier conditional-review status above。最终训练发生在提交前，
+其 `run_config.json` 记录父提交 `e78e0af3503febedb6573af7d5153df8f5a7d301` 和
+`dirty=true`；经过验证的修改随后提交为
+`62ddd06c539448e88a57befc8509491b8ebdb903`。
 
 - 资产 resolver 现在固定数据集 revision
   `89d1df833d9068c8d48a54cc29a2e2617e508f59`，遵循 `SIMTOOLREAL_CACHE_DIR`、
