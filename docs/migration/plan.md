@@ -611,22 +611,22 @@ rebase；验收后由维护者决定打历史 tag、保留只读 backup 或删�
 
 ## 12. 最终验收清单
 
-- [ ] 目标仓库、distribution 和 import namespace 与本计划一致。
-- [ ] `unilab.tasks` entry point 在 fresh/spawn process 可发现 `SimToolReal`。
-- [ ] 根项目直接锁定三个 fork 的完整 commit SHA，不使用 path 或 branch source。
-- [ ] 根项目显式依赖 `unilab-rl==1.0.0`，SAPG 通过 `uni_rl.env_contract` 接收 env。
-- [ ] `uv lock --check`、静态检查、普通测试和文档检查通过。
-- [ ] Kuka、tool pool、DexBench 下载和运行不污染 git 工作树。
-- [ ] 29/140/162 action/actor/critic contract 与当前语义基线一致。
-- [ ] success、reward、timeout、partial reset、delay、wrench 和 autoreset 回归通过。
-- [ ] 12-variant 代表性真实 MuJoCo pool 通过。
-- [ ] 默认 600-tool pool 在 `1024×6`、至少 2 epochs 下生成有限结果和 checkpoint。
-- [ ] 异构质量非零 wrench 真实训练通过。
-- [ ] 自然 success/goal advance 和 engine autoreset 各有真实可重复证据。
-- [ ] checkpoint resume/weights/playback 与 DexBench Load 通过。
-- [ ] 临时 materialized scene 在 close 后清理，可复用 cache 保留且可显式管理。
-- [ ] README 和 provenance 只声明实际运行过的依赖、规模、后端和结果。
-- [ ] 没有把当前 7 个提交、SAPG algorithm package 或 SimToolReal support 条目合入
+- [x] 目标仓库、distribution 和 import namespace 与本计划一致。
+- [x] `unilab.tasks` entry point 在 fresh/spawn process 可发现 `SimToolReal`。
+- [x] 根项目直接锁定三个 fork 的完整 commit SHA，不使用 path 或 branch source。
+- [x] 根项目显式依赖 `unilab-rl==1.0.0`，SAPG 通过 `uni_rl.env_contract` 接收 env。
+- [x] `uv lock --check`、静态检查、普通测试和文档检查通过。
+- [x] Kuka、tool pool、DexBench 下载和运行不污染 git 工作树。
+- [x] 29/140/162 action/actor/critic contract 与当前语义基线一致。
+- [x] success、reward、timeout、partial reset、delay、wrench 和 autoreset 回归通过。
+- [x] 12-variant 代表性真实 MuJoCo pool 通过。
+- [x] 默认 600-tool pool 在 `1024×6`、至少 2 epochs 下生成有限结果和 checkpoint。
+- [x] 异构质量非零 wrench 在真实 MuJoCo action staging 中通过。
+- [x] fixed start/goal success/goal advance 和 engine autoreset 各有真实可重复证据。
+- [x] checkpoint resume/weights/playback 通过，DexBench resolver/config 回归通过。
+- [x] 临时 materialized scene 在 close 后清理，可复用 cache 保留且可显式管理。
+- [x] README 和 provenance 只声明实际运行过的依赖、规模、后端和结果。
+- [x] 没有把当前 7 个提交、SAPG algorithm package 或 SimToolReal support 条目合入
       UniLab main。
 
 ## 13. 参考

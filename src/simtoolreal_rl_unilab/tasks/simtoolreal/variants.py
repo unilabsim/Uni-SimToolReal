@@ -170,6 +170,7 @@ class SimToolRealManagerBasedEnv(ManagerBasedRlEnv):
         self.simtoolreal_backend = backend
         self.simtoolreal_model_pool = model_pool
         self.simtoolreal_model_pool_applied = False
+        self._simtoolreal_pool_cleaned = False
         self.simtoolreal_runtime = SimToolRealRuntime.create(num_envs)
         reset_cfg = getattr(cfg, "reset", None)
         if reset_cfg is not None:
@@ -255,7 +256,15 @@ class SimToolRealManagerBasedEnv(ManagerBasedRlEnv):
             super().__init__(owner_cfg, backend, num_envs)
         except Exception:
             model_pool.scenes.cleanup.cleanup()
+            self._simtoolreal_pool_cleaned = True
             raise
+
+    def _cleanup_simtoolreal_pool(self) -> None:
+        """Release generated scenes exactly once under task ownership."""
+        if self.__dict__.get("_simtoolreal_pool_cleaned", False):
+            return
+        self._simtoolreal_pool_cleaned = True
+        self.simtoolreal_model_pool.scenes.cleanup.cleanup()
 
     def _materialize_backend(self) -> None:
         if not self.simtoolreal_model_pool_applied:
@@ -297,7 +306,7 @@ class SimToolRealManagerBasedEnv(ManagerBasedRlEnv):
         try:
             super().close()
         finally:
-            self.simtoolreal_model_pool.scenes.cleanup.cleanup()
+            self._cleanup_simtoolreal_pool()
 
 
 def _resolve_simtoolreal_backend_inputs(cfg: ManagerBasedRlEnvCfg) -> tuple[str, bool]:

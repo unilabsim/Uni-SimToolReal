@@ -560,6 +560,8 @@ reward/observation 的数值 differential probe。
 
 ### 7. 问题清单
 
+> 历史记录：本节反映 2026-09-06 修复前的审查状态；最终状态见第 9 节。
+
 **Critical**
 
 - `src/unilab/scripts/train_rlgames_sapg.py` 的 4096×6 默认规模及自然
@@ -601,3 +603,28 @@ checkpoint；补齐真实 engine autoreset；并给出完整 600 pool 的资源/
 覆盖，并保留长期 contract/regression 与真实 MuJoCo smoke。当前不能宣称真实
 SimToolReal MuJoCo smoke training 已通过，只能宣称“真实 MuJoCo SAPG 完成一个无
 正常 termination 的 epoch，并生成 sentinel checkpoint”。
+
+### 9. 2026-09-07 最终 HEAD 修复后复核
+
+本节 supersedes the earlier conditional-review status above. 在未创建新 commit 的
+约束下，修复后的工作树仍以 `e78e0af3503febedb6573af7d5153df8f5a7d301` 为 HEAD，
+并由最终训练的 `run_config.json` 明确记录 `dirty=true`。
+
+- 资产 resolver 现在固定数据集 revision
+  `89d1df833d9068c8d48a54cc29a2e2617e508f59`，遵循 `SIMTOOLREAL_CACHE_DIR`、
+  `XDG_CACHE_HOME`、`~/.cache` 顺序，并把 Kuka/DexBench 下载限制在 task-owned
+  子树；license、SOURCE 和 provenance notices 随 Kuka 资产一并保留。
+- registry 已删除 runtime cleanup monkey patch。生成 scene 的释放责任由
+  Manager-Based task owner 的显式一次性 close 状态承担，构造失败和 close 路径均有
+  回归测试。
+- `uv run simtoolreal-train` 的最终 6144-env 运行使用完整 600-tool pool、CPU、
+  horizon 2、2 native epochs 和 12,288 frames，奖励有限并生成 checkpoint；
+  `uv run simtoolreal-eval` 已从该 checkpoint 恢复并完成 6-env 两步 playback。
+- 真实 MuJoCo fixed start/goal 验证记录 success/goal advance 和 `dstar` 清理；这
+  证明 lifecycle 路径，不代表 learned policy 的自然成功率。真实 public `set_state`
+  注入巨大速度触发 engine autoreset mask，并验证 task termination promotion；
+  异构 Hammer/Eraser 质量下的真实 wrench staging 也产生了有限非零 force/torque。
+
+因此本仓库当前没有未解决的 Critical 或 Important finding；仍不宣称
+`4096×6` 容量或 learned natural-success benchmark。此前各节中的“当前不建议合并”
+和“未完成”描述是修复前历史记录，不应作为最终状态引用。

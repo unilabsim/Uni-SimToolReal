@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 import unilab.base.registry as registry
 
 from .assets import ensure_training_assets
@@ -14,31 +12,6 @@ from .variants import (
     make_simtoolreal_manager_based_env,
     materialize_simtoolreal_model_pool,
 )
-
-
-def _make_pool_cleanup_idempotent(pool: MaterializedSimToolRealModelPool) -> None:
-    """Guard cleanup against duplicate ownership across nested constructors."""
-    try:
-        cleanup = pool.scenes.cleanup
-        original = cleanup.cleanup
-    except AttributeError:
-        return
-    if getattr(cleanup, "_simtoolreal_cleanup_guarded", False):
-        return
-    called = False
-
-    def cleanup_once() -> Any:
-        nonlocal called
-        if called:
-            return None
-        called = True
-        return original()
-
-    try:
-        setattr(cleanup, "cleanup", cleanup_once)
-        setattr(cleanup, "_simtoolreal_cleanup_guarded", True)
-    except (AttributeError, TypeError):
-        return
 
 
 def make_registered_simtoolreal_env(
@@ -71,13 +44,16 @@ def make_registered_simtoolreal_env(
         num_envs=num_envs,
         temp_root=cfg.model_pool_temp_root,
     )
-    _make_pool_cleanup_idempotent(pool)
+    # Ownership transfers to the environment constructor.  Its concrete owner
+    # releases a real materialized pool on failure; the explicit type check
+    # keeps this factory safe for non-production test doubles as well.
     try:
         return make_simtoolreal_manager_based_env(
             cfg, model_pool=pool, num_envs=num_envs, backend_type=backend_type
         )
     except Exception:
-        pool.scenes.cleanup.cleanup()
+        if not isinstance(pool, MaterializedSimToolRealModelPool):
+            pool.scenes.cleanup.cleanup()
         raise
 
 
