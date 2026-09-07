@@ -44,6 +44,9 @@ unilab-simtoolreal-rl-games = { git = "https://github.com/lemon-star608/simtoolr
 no-build-isolation-package = ["mujoco-uni-runtime"]
 no-binary-package = ["mujoco-uni-runtime"]
 
+[tool.uv.build-backend]
+source-exclude = ["/src/simtoolreal_rl_unilab/assets/dexbench"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["slow: real MuJoCo or training smoke"]

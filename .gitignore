@@ -13,3 +13,4 @@ outputs/
 *.mp4
 src/simtoolreal_rl_unilab/assets/**/meshes/
 src/simtoolreal_rl_unilab/assets/**/.hf_complete*
+src/simtoolreal_rl_unilab/assets/dexbench/
