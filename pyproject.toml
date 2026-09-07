@@ -1,0 +1,55 @@
+[build-system]
+requires = ["uv_build>=0.12.1,<0.13"]
+build-backend = "uv_build"
+
+[project]
+name = "simtoolreal-rl-unilab"
+version = "0.1.0"
+description = "Manager-Based SimToolReal MuJoCo task and SAPG integration"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10,<3.14"
+dependencies = [
+  "unilab[mujoco,viser]==1.1.0",
+  "unilab-rl==1.0.0",
+  "unisim-core==1.1.3+simtoolreal.1",
+  "mujoco-uni-runtime==0.5.0+simtoolreal.1",
+  "unilab-simtoolreal-rl-games==1.6.1+simtoolreal.2a991753.compat3",
+  "hydra-core>=1.3",
+  "numpy",
+]
+
+[project.optional-dependencies]
+mujoco = ["mujoco>=3.11,<3.12"]
+viser = ["viser>=1.0.26", "trimesh>=3.21.7"]
+rlgames-sapg = ["unilab-simtoolreal-rl-games==1.6.1+simtoolreal.2a991753.compat3"]
+
+[dependency-groups]
+dev = ["pytest", "pytest-cov", "ruff", "pyright>=1.1.408"]
+
+[project.scripts]
+simtoolreal-train = "simtoolreal_rl_unilab.entrypoints.train_sapg:main"
+simtoolreal-eval = "simtoolreal_rl_unilab.entrypoints.train_sapg:main"
+simtoolreal-dexbench = "simtoolreal_rl_unilab.entrypoints.dexbench:main"
+
+[project.entry-points."unilab.tasks"]
+simtoolreal = "simtoolreal_rl_unilab.tasks"
+
+[tool.uv.sources]
+unisim-core = { git = "https://github.com/lemon-star608/unisim.git", rev = "b7522885caa6aa1c6763e56f8303365958e225d3" }
+mujoco-uni-runtime = { git = "https://github.com/lemon-star608/mujoco_uni.git", rev = "06359b9ac5d73d83ea22e72278d612b447406701" }
+unilab-simtoolreal-rl-games = { git = "https://github.com/lemon-star608/simtoolreal-rl-games.git", rev = "12c1d29c94055eab2a39d64b39304a51be4ef944" }
+
+[tool.uv]
+no-build-isolation-package = ["mujoco-uni-runtime"]
+no-binary-package = ["mujoco-uni-runtime"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: real MuJoCo or training smoke"]
+addopts = "--tb=short -m 'not slow'"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src"]
