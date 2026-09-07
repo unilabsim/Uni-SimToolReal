@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -27,7 +28,7 @@ def test_registered_factory_materializes_pool_before_constructing_env(monkeypatc
     pool = SimpleNamespace()
 
     monkeypatch.setattr(
-        task_registry, "ensure_training_assets", lambda: calls.append(("assets", None))
+        task_registry, "ensure_training_assets", lambda: calls.append(("assets", None)) or Path("/cache")
     )
 
     def materialize(model_file, **kwargs):
@@ -67,7 +68,7 @@ def test_registered_factory_cleans_pool_once_on_constructor_error(monkeypatch) -
     cleanup.cleanup = lambda: setattr(cleanup, "calls", cleanup.calls + 1)
     pool = SimpleNamespace(scenes=SimpleNamespace(cleanup=cleanup))
 
-    monkeypatch.setattr(task_registry, "ensure_training_assets", lambda: None)
+    monkeypatch.setattr(task_registry, "ensure_training_assets", lambda: Path("/cache"))
     monkeypatch.setattr(task_registry, "materialize_simtoolreal_model_pool", lambda *a, **k: pool)
     monkeypatch.setattr(
         task_registry,
