@@ -1,0 +1,28 @@
+# @package _global_
+# Standalone DexBench validation/playback profile.  Normal SimToolReal
+# training continues to use rlgames_sapg/config.yaml unchanged.
+defaults:
+  - /rlgames_sapg/config
+  - _self_
+
+training:
+  task_name: SimToolReal
+  sim_backend: mujoco
+  device: cpu
+  play_steps: 600
+  sim2sim_strict: true
+
+algo:
+  num_envs: 1
+  checkpoint: "-1"
+
+dexbench:
+  manifest: null
+  category: hammer
+  object_name: claw_hammer
+  task_name: swing_side
+  port: 8083
+  render_hz: 60.0
+  z_offset: 0.03
+  temp_root: null
+  deterministic: true

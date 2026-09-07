@@ -1,0 +1,59 @@
+<mujoco model="simtoolreal_scene">
+  <!--
+    SimToolReal public source scene: KUKA iiwa14 + Sharpa left hand, narrow table,
+    ground.
+
+    qpos layout (nq = 29 robot + 7 object = 36):
+      [0:29]   robot hinge joints, canonical order
+      [29:32]  object position xyz
+      [32:36]  object quaternion wxyz
+    Include order below is what guarantees that layout.
+
+    The table is a fixed world-welded body. UniLab does not randomize its pose
+    during reset; object spawn uses the fixed table reference from task config.
+  -->
+  <include file="kuka_sharpa.xml"/>
+
+  <option timestep="0.008333333333333333" gravity="0 0 -9.81"
+    integrator="implicitfast" solver="Newton" cone="elliptic" impratio="10"
+    iterations="100" ls_iterations="50">
+    <flag contact="enable" multiccd="enable"/>
+  </option>
+
+  <statistic center="0 0.3 0.5" extent="1.5"/>
+
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.2 0.2 0.2" specular="0.9 0.9 0.9"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+    <global azimuth="140" elevation="-20"/>
+  </visual>
+
+  <asset>
+    <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0"
+      width="512" height="3072"/>
+    <texture type="2d" name="groundplane" builtin="checker" mark="edge"
+      rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3" markrgb="0.8 0.8 0.8"
+      width="300" height="300"/>
+    <material name="groundplane" texture="groundplane" texuniform="true"
+      texrepeat="5 5" reflectance="0.2"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 2.0" dir="0 0 -1" directional="true"/>
+    <geom name="floor" pos="0 0 0" size="0 0 0.05" type="plane"
+      material="groundplane" friction="1.0 0.005 0.0001"/>
+
+    <!-- Static table. Box 0.475 x 0.4 x 0.3 from assets/urdf/table_narrow.urdf,
+         centred at ResetCfg.table_reset_z = 0.38, so the surface sits at 0.53. -->
+    <body name="table" pos="0 0 0.38">
+      <geom name="table_box" type="box" size="0.23749999999999999 0.20000000000000001 0.14999999999999999"
+        friction="1.0 0.005 0.0001" rgba="0.82 0.56 0.35 1.0"/>
+    </body>
+  </worldbody>
+
+
+  <keyframe>
+    <key name="home"
+      ctrl="-1.571 1.571 0 1.3759999999999999 0 1.4850000000000001 1.3080000000000001 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"/>
+  </keyframe>
+</mujoco>

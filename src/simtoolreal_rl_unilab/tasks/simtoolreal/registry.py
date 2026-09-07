@@ -58,7 +58,10 @@ def make_registered_simtoolreal_env(
     assert cfg.scene is not None
     # Resolve the robot bundle before generated tool scenes are compiled. This
     # is a task-owned cold-path prerequisite for fresh checkouts.
-    ensure_training_assets()
+    robot_root = ensure_training_assets()
+    # Point the scene at the cache copy whose meshdir is populated. This is a
+    # cold-path update; no XML or metadata is touched after construction.
+    cfg.scene.model_file = str(robot_root / "scene.xml")
     pool = materialize_simtoolreal_model_pool(
         cfg.scene.model_file,
         handle_head_types=tuple(cfg.model_pool_handle_head_types),

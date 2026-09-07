@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from unilab.assets import ASSETS_ROOT_PATH
 from unilab.base.scene import SceneCfg
 from unilab.envs.manager_based_rl_env import ManagerBasedRlEnvCfg
 
+from .assets import PACKAGE_ASSETS_ROOT
 from .entities import SIMTOOLREAL_ENTITY_CONFIGS
 
 
@@ -50,7 +50,7 @@ class SimToolRealManagerBasedEnvCfg(ManagerBasedRlEnvCfg):
     # validates that a concrete SceneCfg is present before construction.
     scene: SceneCfg | None = field(
         default_factory=lambda: SceneCfg(
-            model_file=str(ASSETS_ROOT_PATH / "robots" / "kuka_sharpa" / "scene.xml"),
+            model_file=str(PACKAGE_ASSETS_ROOT / "kuka_sharpa" / "scene.xml"),
             entities=dict(SIMTOOLREAL_ENTITY_CONFIGS),
         )
     )
