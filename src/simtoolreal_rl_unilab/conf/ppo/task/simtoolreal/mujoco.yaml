@@ -1,0 +1,480 @@
+# @package _global_
+# MuJoCo owner for the Manager-Based SimToolReal task.
+
+training:
+  task_name: SimToolReal
+  # Identity for the owner selected by the task group. Backend behavior is
+  # supplied by the registered MuJoCo factory, not by this field alone.
+  sim_backend: mujoco
+
+env:
+  scene:
+    model_file: src/simtoolreal_rl_unilab/assets/kuka_sharpa/scene.xml
+    default_keyframe_name: home
+    entities:
+      robot:
+        root_body_name: iiwa14_link_0
+        joint_names:
+          - iiwa14_joint_1
+          - iiwa14_joint_2
+          - iiwa14_joint_3
+          - iiwa14_joint_4
+          - iiwa14_joint_5
+          - iiwa14_joint_6
+          - iiwa14_joint_7
+          - left_1_thumb_CMC_FE
+          - left_thumb_CMC_AA
+          - left_thumb_MCP_FE
+          - left_thumb_MCP_AA
+          - left_thumb_IP
+          - left_2_index_MCP_FE
+          - left_index_MCP_AA
+          - left_index_PIP
+          - left_index_DIP
+          - left_3_middle_MCP_FE
+          - left_middle_MCP_AA
+          - left_middle_PIP
+          - left_middle_DIP
+          - left_4_ring_MCP_FE
+          - left_ring_MCP_AA
+          - left_ring_PIP
+          - left_ring_DIP
+          - left_5_pinky_CMC
+          - left_pinky_MCP_FE
+          - left_pinky_MCP_AA
+          - left_pinky_PIP
+          - left_pinky_DIP
+        actuator_names:
+          - iiwa14_joint_1_ctrl
+          - iiwa14_joint_2_ctrl
+          - iiwa14_joint_3_ctrl
+          - iiwa14_joint_4_ctrl
+          - iiwa14_joint_5_ctrl
+          - iiwa14_joint_6_ctrl
+          - iiwa14_joint_7_ctrl
+          - left_1_thumb_CMC_FE_ctrl
+          - left_thumb_CMC_AA_ctrl
+          - left_thumb_MCP_FE_ctrl
+          - left_thumb_MCP_AA_ctrl
+          - left_thumb_IP_ctrl
+          - left_2_index_MCP_FE_ctrl
+          - left_index_MCP_AA_ctrl
+          - left_index_PIP_ctrl
+          - left_index_DIP_ctrl
+          - left_3_middle_MCP_FE_ctrl
+          - left_middle_MCP_AA_ctrl
+          - left_middle_PIP_ctrl
+          - left_middle_DIP_ctrl
+          - left_4_ring_MCP_FE_ctrl
+          - left_ring_MCP_AA_ctrl
+          - left_ring_PIP_ctrl
+          - left_ring_DIP_ctrl
+          - left_5_pinky_CMC_ctrl
+          - left_pinky_MCP_FE_ctrl
+          - left_pinky_MCP_AA_ctrl
+          - left_pinky_PIP_ctrl
+          - left_pinky_DIP_ctrl
+      object:
+        root_body_name: object
+        body_names: [object]
+      table:
+        root_body_name: table
+      palm:
+        root_body_name: iiwa14_link_7
+      fingertips:
+        body_names:
+          - left_index_DP
+          - left_middle_DP
+          - left_ring_DP
+          - left_thumb_DP
+          - left_pinky_DP
+
+  sim_dt: 0.008333333333333333
+  ctrl_dt: 0.016666666666666666
+  max_episode_seconds: 10.0
+  scale_rewards_by_dt: false
+  policy_observation_group: policy
+  critic_observation_group: critic
+
+  model_pool_handle_head_types:
+    - hammer
+    - screwdriver
+    - marker
+    - spatula
+    - eraser
+    - brush
+  model_pool_num_assets_per_type: 50
+  model_pool_seed: 42
+  model_pool_shuffle: true
+  model_pool_temp_root: null
+
+  reset:
+    object_pose_mode: source_random
+    horizontal_near_table_z: 0.575
+    reset_position_noise_x: 0.1
+    reset_position_noise_y: 0.1
+    reset_position_noise_z: 0.02
+    fixed_start_pose: null
+    reset_dof_pos_random_interval_arm: 0.1
+    reset_dof_pos_random_interval_fingers: 0.1
+    reset_dof_vel_random_interval: 0.5
+    start_arm_higher: false
+    table_reset_z: 0.38
+    object_spawn_z_reference_range: 0.0
+    table_object_z_offset: 0.25
+    table_reset_xy_range_m: [0.0, 0.0]
+    table_reset_yaw_range_deg: 0.0
+    fixed_goal_pose: null
+    fixed_trajectory_file: ""
+    fixed_trajectory_count: 0
+
+  domain_randomization:
+    object_scale_noise_multiplier_range: [1.0, 1.0]
+
+  actions:
+    robot:
+      _target_: simtoolreal_rl_unilab.tasks.simtoolreal.action.SimToolRealActionCfg
+      entity_name: robot
+      joint_names:
+        - iiwa14_joint_1
+        - iiwa14_joint_2
+        - iiwa14_joint_3
+        - iiwa14_joint_4
+        - iiwa14_joint_5
+        - iiwa14_joint_6
+        - iiwa14_joint_7
+        - left_1_thumb_CMC_FE
+        - left_thumb_CMC_AA
+        - left_thumb_MCP_FE
+        - left_thumb_MCP_AA
+        - left_thumb_IP
+        - left_2_index_MCP_FE
+        - left_index_MCP_AA
+        - left_index_PIP
+        - left_index_DIP
+        - left_3_middle_MCP_FE
+        - left_middle_MCP_AA
+        - left_middle_PIP
+        - left_middle_DIP
+        - left_4_ring_MCP_FE
+        - left_ring_MCP_AA
+        - left_ring_PIP
+        - left_ring_DIP
+        - left_5_pinky_CMC
+        - left_pinky_MCP_FE
+        - left_pinky_MCP_AA
+        - left_pinky_PIP
+        - left_pinky_DIP
+      actuator_names:
+        - iiwa14_joint_1_ctrl
+        - iiwa14_joint_2_ctrl
+        - iiwa14_joint_3_ctrl
+        - iiwa14_joint_4_ctrl
+        - iiwa14_joint_5_ctrl
+        - iiwa14_joint_6_ctrl
+        - iiwa14_joint_7_ctrl
+        - left_1_thumb_CMC_FE_ctrl
+        - left_thumb_CMC_AA_ctrl
+        - left_thumb_MCP_FE_ctrl
+        - left_thumb_MCP_AA_ctrl
+        - left_thumb_IP_ctrl
+        - left_2_index_MCP_FE_ctrl
+        - left_index_MCP_AA_ctrl
+        - left_index_PIP_ctrl
+        - left_index_DIP_ctrl
+        - left_3_middle_MCP_FE_ctrl
+        - left_middle_MCP_AA_ctrl
+        - left_middle_PIP_ctrl
+        - left_middle_DIP_ctrl
+        - left_4_ring_MCP_FE_ctrl
+        - left_ring_MCP_AA_ctrl
+        - left_ring_PIP_ctrl
+        - left_ring_DIP_ctrl
+        - left_5_pinky_CMC_ctrl
+        - left_pinky_MCP_FE_ctrl
+        - left_pinky_MCP_AA_ctrl
+        - left_pinky_PIP_ctrl
+        - left_pinky_DIP_ctrl
+      clip_actions: 1.0
+      dof_speed_scale: 1.5
+      arm_moving_average: 0.1
+      hand_moving_average: 0.1
+      use_action_delay: true
+      action_delay_max: 3
+      # Wrench application is an optional pre-physics action capability.
+      wrench:
+        _target_: simtoolreal_rl_unilab.tasks.simtoolreal.action.SimToolRealWrenchCfg
+        enabled: true
+        entity_name: object
+        body_names: [object]
+        force_scale: 20.0
+        torque_scale: 2.0
+
+  # Reset and model-pool startup events are injected by the task owner. The
+  # mapping is kept explicit so additional task-owned events can be composed
+  # without changing the generic Manager-Based lifecycle.
+  events: {}
+
+  terminations:
+    lifecycle:
+      _target_: unilab.managers.TerminationTermCfg
+      func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.SimToolRealLifecycleTerm
+      params:
+        fixed_size: [0.141, 0.03025, 0.0271]
+        keypoint_scale: 1.5
+        success_tolerance: 0.075
+        target_success_tolerance: 0.01
+        success_steps: 10
+        force_consecutive_near_goal_steps: false
+        goal_sampling_type: delta
+        delta_goal_distance: 0.1
+        delta_rotation_degrees: 90.0
+        goal_mins: [-0.35, -0.2, 0.6]
+        goal_maxs: [0.35, 0.2, 0.95]
+        goal_region_scale: 1.0
+        tolerance_curriculum_increment: 0.9
+        tolerance_curriculum_interval: 3000
+        tolerance_curriculum_success_threshold: 3.0
+    fall:
+      func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_fall
+      params:
+        drop_z: 0.1
+    hand_far:
+      func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_hand_far
+      params:
+        max_distance: 1.5
+    max_success:
+      func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_max_success
+      params:
+        max_successes: 50
+    time_out:
+      func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_timeout
+      time_out: true
+      params:
+        max_episode_steps: 600
+
+  observations:
+    policy:
+      concatenate_terms: true
+      enable_corruption: true
+      history_length: null
+      flatten_history_dim: true
+      nan_policy: error
+      terms:
+        joint_pos:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params:
+            field_name: joint_pos
+            joint_lower: [-2.96706, -2.0944, -2.96706, -2.0944, -2.96706, -2.0944, -3.05433, -0.1745, -0.3491, -0.5236, -0.3491, 0.0, -0.174533, -0.03491, 0.0, 0.0, -0.174533, -0.03491, 0.0, 0.0, -0.174533, -0.03491, 0.0, 0.0, 0.0, -0.174533, -0.03491, 0.0, 0.0]
+            joint_upper: [2.96706, 2.0944, 2.96706, 2.0944, 2.96706, 2.0944, 3.05433, 1.9199, 0.1309, 1.3963, 0.3491, 1.7453, 1.5708, 0.03491, 1.7453, 1.3963, 1.5708, 0.03491, 1.7453, 1.3963, 1.5708, 0.03491, 1.7453, 1.3963, 0.2618, 1.5708, 0.03491, 1.7453, 1.3963]
+            action_term_name: robot
+            mode: actor
+            use_obs_delay: true
+            obs_delay_min_lag: 0
+            obs_delay_max_lag: 3
+            use_object_state_delay_noise: true
+            object_state_delay_max: 10
+            object_state_xyz_noise_std: 0.01
+            object_state_rotation_noise_degrees: 5.0
+            joint_velocity_obs_noise_std: 0.1
+            observation_clip: 10.0
+          delay_max_lag: 0
+          history_length: 0
+        joint_vel:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: joint_vel, mode: actor}
+          delay_max_lag: 0
+          history_length: 0
+        prev_action_targets:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: prev_action_targets, action_term_name: robot, mode: actor}
+          delay_max_lag: 0
+          history_length: 0
+        palm_pos:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: palm_pos, mode: actor}
+          delay_max_lag: 0
+          history_length: 0
+        palm_rot:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: palm_rot, mode: actor}
+          delay_max_lag: 0
+          history_length: 0
+        object_rot:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: object_rot, mode: actor}
+          delay_max_lag: 0
+          history_length: 0
+        fingertip_pos_rel_palm:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: fingertip_pos_rel_palm, mode: actor}
+          delay_max_lag: 0
+          history_length: 0
+        keypoints_rel_palm:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: keypoints_rel_palm, mode: actor}
+          delay_max_lag: 0
+          history_length: 0
+        keypoints_rel_goal:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: keypoints_rel_goal, mode: actor}
+          delay_max_lag: 0
+          history_length: 0
+        object_scales:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: object_scales, mode: actor}
+          delay_max_lag: 0
+          history_length: 0
+
+    critic:
+      concatenate_terms: true
+      enable_corruption: false
+      history_length: null
+      flatten_history_dim: true
+      nan_policy: error
+      terms:
+        joint_pos:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params:
+            field_name: joint_pos
+            joint_lower: [-2.96706, -2.0944, -2.96706, -2.0944, -2.96706, -2.0944, -3.05433, -0.1745, -0.3491, -0.5236, -0.3491, 0.0, -0.174533, -0.03491, 0.0, 0.0, -0.174533, -0.03491, 0.0, 0.0, -0.174533, -0.03491, 0.0, 0.0, 0.0, -0.174533, -0.03491, 0.0, 0.0]
+            joint_upper: [2.96706, 2.0944, 2.96706, 2.0944, 2.96706, 2.0944, 3.05433, 1.9199, 0.1309, 1.3963, 0.3491, 1.7453, 1.5708, 0.03491, 1.7453, 1.3963, 1.5708, 0.03491, 1.7453, 1.3963, 1.5708, 0.03491, 1.7453, 1.3963, 0.2618, 1.5708, 0.03491, 1.7453, 1.3963]
+            action_term_name: robot
+            mode: critic
+          history_length: 0
+        joint_vel:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: joint_vel, mode: critic}
+          history_length: 0
+        prev_action_targets:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: prev_action_targets, action_term_name: robot, mode: critic}
+          history_length: 0
+        palm_pos:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: palm_pos, mode: critic}
+          history_length: 0
+        palm_rot:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: palm_rot, mode: critic}
+          history_length: 0
+        palm_vel:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: palm_vel, mode: critic}
+          history_length: 0
+        object_rot:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: object_rot, mode: critic}
+          history_length: 0
+        object_vel:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: object_vel, mode: critic}
+          history_length: 0
+        fingertip_pos_rel_palm:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: fingertip_pos_rel_palm, mode: critic}
+          history_length: 0
+        keypoints_rel_palm:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: keypoints_rel_palm, mode: critic}
+          history_length: 0
+        keypoints_rel_goal:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: keypoints_rel_goal, mode: critic}
+          history_length: 0
+        object_scales:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: object_scales, mode: critic}
+          history_length: 0
+        closest_keypoint_max_dist:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: closest_keypoint_max_dist, mode: critic}
+          history_length: 0
+        closest_fingertip_dist:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: closest_fingertip_dist, mode: critic}
+          history_length: 0
+        lifted_object:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: lifted_object, mode: critic}
+          history_length: 0
+        progress:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: progress, mode: critic}
+          history_length: 0
+        successes:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: successes, mode: critic}
+          history_length: 0
+        reward:
+          func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_observation
+          params: {field_name: reward, mode: critic}
+          history_length: 0
+
+reward:
+  lifting_rew:
+    func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_reward_term
+    weight: 1.0
+    params:
+      term_name: lifting_rew
+      lifting_rew_scale: 20.0
+      lifting_bonus: 300.0
+      lifting_bonus_threshold: 0.15
+      force_consecutive_near_goal_steps: false
+      success_steps: 10
+  lift_bonus_rew:
+    func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_reward_term
+    weight: 1.0
+    params:
+      term_name: lift_bonus_rew
+      lifting_rew_scale: 20.0
+      lifting_bonus: 300.0
+      lifting_bonus_threshold: 0.15
+      force_consecutive_near_goal_steps: false
+      success_steps: 10
+  fingertip_delta_rew:
+    func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_reward_term
+    weight: 1.0
+    params:
+      term_name: fingertip_delta_rew
+      distance_delta_rew_scale: 50.0
+  keypoint_rew:
+    func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_reward_term
+    weight: 1.0
+    params:
+      term_name: keypoint_rew
+      keypoint_rew_scale: 200.0
+  kuka_actions_penalty:
+    func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_reward_term
+    weight: 1.0
+    params:
+      term_name: kuka_actions_penalty
+      kuka_actions_penalty_scale: 0.03
+  hand_actions_penalty:
+    func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_reward_term
+    weight: 1.0
+    params:
+      term_name: hand_actions_penalty
+      hand_actions_penalty_scale: 0.003
+  bonus_rew:
+    func: simtoolreal_rl_unilab.tasks.simtoolreal.terms.simtoolreal_reward_term
+    weight: 1.0
+    params:
+      term_name: bonus_rew
+      reach_goal_bonus: 1000.0
+      force_consecutive_near_goal_steps: false
+      success_steps: 10
+
+algo:
+  num_envs: 2048
+  num_steps_per_env: 8
+  max_iterations: 301
+  empirical_normalization: false
+  obs_groups:
+    actor:
+      - policy
+    critic:
+      - critic
+  policy:
+    actor_hidden_dims: [512, 256, 128]
+    critic_hidden_dims: [512, 256, 128]

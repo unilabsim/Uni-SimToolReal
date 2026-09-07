@@ -23,3 +23,8 @@ uv run simtoolreal-dexbench --help
 ```
 
 Runtime assets and generated scenes are kept under the user cache, not in `src/`.
+
+The current local migration evidence and pinned source revisions are recorded in
+[`docs/migration-status.md`](docs/migration-status.md) and
+[`docs/dependency-provenance.md`](docs/dependency-provenance.md). Push, tags and releases
+are intentionally managed separately by the maintainer.

@@ -1,0 +1,24 @@
+# @package _global_
+defaults:
+  - /ppo/task/simtoolreal/mujoco@_global_
+  - _self_
+
+training:
+  task_name: SimToolReal
+  sim_backend: mujoco
+
+algo:
+  algo: rlgames_sapg
+  algo_log_name: rlgames_sapg
+  num_envs: 24576
+  load_run: "-1"
+  checkpoint: "-1"
+  checkpoint_load_mode: none
+  obs_groups:
+    actor: [obs]
+    critic: [critic]
+  policy:
+    actor_hidden_dims: ${oc.select:rl_games.params.network.mlp.units,[1024, 1024, 512, 512]}
+    critic_hidden_dims: ${oc.select:rl_games.params.config.central_value_config.network.mlp.units,[1024, 1024, 512, 512]}
+  empirical_normalization: ${oc.select:rl_games.params.config.normalize_value,true}
+  obs_normalization: ${oc.select:rl_games.params.config.normalize_input,true}
