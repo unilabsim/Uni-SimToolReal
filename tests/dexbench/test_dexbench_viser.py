@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from omegaconf import OmegaConf
+
 from simtoolreal_rl_unilab.entrypoints.dexbench import (
     DexBenchInteractiveDemo,
     _initial_visual_poses,
@@ -13,7 +14,6 @@ from simtoolreal_rl_unilab.entrypoints.dexbench import (
     _render_data,
     _resolve_playback_checkpoint,
 )
-
 from simtoolreal_rl_unilab.tasks.simtoolreal import DexBenchTrajectory
 from simtoolreal_rl_unilab.visualization.dexbench_mujoco_playback import DexBenchPlaybackController
 

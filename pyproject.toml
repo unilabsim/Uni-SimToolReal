@@ -28,8 +28,8 @@ rlgames-sapg = ["unilab-simtoolreal-rl-games==1.6.1+simtoolreal.2a991753.compat3
 dev = ["pytest", "pytest-cov", "ruff", "pyright>=1.1.408"]
 
 [project.scripts]
-simtoolreal-train = "simtoolreal_rl_unilab.entrypoints.train_sapg:main"
-simtoolreal-eval = "simtoolreal_rl_unilab.entrypoints.train_sapg:main"
+simtoolreal-train = "simtoolreal_rl_unilab.cli:train_main"
+simtoolreal-eval = "simtoolreal_rl_unilab.cli:eval_main"
 simtoolreal-dexbench = "simtoolreal_rl_unilab.entrypoints.dexbench:main"
 
 [project.entry-points."unilab.tasks"]
@@ -56,3 +56,7 @@ addopts = "--tb=short -m 'not slow'"
 line-length = 100
 target-version = "py310"
 src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W"]
+ignore = ["E501", "N806", "E402", "F401", "N801", "F821", "E741", "N802", "N803", "N812"]

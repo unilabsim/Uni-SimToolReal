@@ -4,8 +4,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-
 import unilab.base.registry as registry
+
 from simtoolreal_rl_unilab.tasks.simtoolreal.config import SimToolRealManagerBasedEnvCfg
 
 

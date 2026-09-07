@@ -1,5 +1,5 @@
-from importlib.metadata import entry_points
 import subprocess
+from importlib.metadata import entry_points
 
 
 def test_package_import_is_lightweight():
@@ -18,6 +18,7 @@ def test_fresh_process_import_and_entry_point():
     code = (
         "from importlib.metadata import entry_points; "
         "import simtoolreal_rl_unilab; "
-        "assert any(e.name == 'simtoolreal' for e in entry_points(group='unilab.tasks'))"
+        "eps = [e for e in entry_points(group='unilab.tasks') if e.name == 'simtoolreal']; "
+        "assert eps and eps[0].load().__name__ == 'simtoolreal_rl_unilab.tasks'"
     )
     subprocess.run(["uv", "run", "python", "-c", code], check=True)

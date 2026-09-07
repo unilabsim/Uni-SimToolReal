@@ -96,11 +96,11 @@ def _worker_env(spec: dict[str, object]):
     from collections.abc import Mapping
 
     from omegaconf import OmegaConf
-
     from unilab.base import registry
     from unilab.base.config_adapter import BackendAdapter
     from unilab.base.config_materialization import apply_cfg_overrides
     from unilab.base.scene import SceneCfg
+
     from simtoolreal_rl_unilab.tasks.simtoolreal import (
         ensure_dexbench_assets,
         ensure_training_assets,
@@ -139,7 +139,9 @@ def _worker_env(spec: dict[str, object]):
         checkpoint = spec.get("checkpoint")
         if not checkpoint:
             raise ValueError("checkpoint is required for a MuJoCo playback worker")
-        from simtoolreal_rl_unilab.integrations.rlgames_sapg.player import build_native_player_bridge
+        from simtoolreal_rl_unilab.integrations.rlgames_sapg.player import (
+            build_native_player_bridge,
+        )
 
         bridge = build_native_player_bridge(
             cfg_root,

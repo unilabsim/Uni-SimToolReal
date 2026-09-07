@@ -15,17 +15,18 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 if str(ROOT_DIR / "src") not in sys.path:
     sys.path.insert(0, str(ROOT_DIR / "src"))
 
+from unilab.visualization.viser_scene import MujocoViserScene
+
 from simtoolreal_rl_unilab.tasks.simtoolreal import (
     DEXTOOLBENCH_DATA_STRUCTURE,
     DexBenchTaskAssets,
     DexBenchTrajectory,
     ensure_dexbench_assets,
+    ensure_training_assets,
     load_dexbench_trajectory,
     resolve_dexbench_task,
-    ensure_training_assets,
 )
 from simtoolreal_rl_unilab.visualization.dexbench_mujoco_playback import DexBenchPlaybackController
-from unilab.visualization.viser_scene import MujocoViserScene
 
 try:
     from viser.extras import ViserUrdf
@@ -122,8 +123,9 @@ def _add_urdf_tool_overlays(
 
 def _resolve_playback_checkpoint(cfg: DictConfig, root_dir: str | Path) -> Path:
     """Resolve either an explicit task-root path or native run/checkpoint selectors."""
-    from simtoolreal_rl_unilab.integrations.rlgames_sapg.checkpoint import resolve_native_checkpoint
     from unilab.training import get_log_root
+
+    from simtoolreal_rl_unilab.integrations.rlgames_sapg.checkpoint import resolve_native_checkpoint
 
     root = Path(root_dir).resolve()
     task_root = (get_log_root(root, cfg) / str(cfg.training.task_name)).resolve()

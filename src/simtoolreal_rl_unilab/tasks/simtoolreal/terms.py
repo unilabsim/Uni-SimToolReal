@@ -11,7 +11,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
-
 from unilab.managers import ManagerTermBase
 from unilab.utils.rotation import np_quat_apply, np_quat_from_angle_axis, np_quat_mul
 

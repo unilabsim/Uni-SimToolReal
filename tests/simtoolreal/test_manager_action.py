@@ -6,7 +6,10 @@ import numpy as np
 import pytest
 
 from simtoolreal_rl_unilab.tasks.simtoolreal import SimToolRealRuntime
-from simtoolreal_rl_unilab.tasks.simtoolreal.action import SimToolRealActionCfg, SimToolRealWrenchCfg
+from simtoolreal_rl_unilab.tasks.simtoolreal.action import (
+    SimToolRealActionCfg,
+    SimToolRealWrenchCfg,
+)
 from simtoolreal_rl_unilab.tasks.simtoolreal.entities import SIMTOOLREAL_CANONICAL_JOINT_NAMES
 
 N = 3

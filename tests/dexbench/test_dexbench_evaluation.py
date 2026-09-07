@@ -3,10 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
-
 from unilab.base.entity import EntityCfg
 from unilab.base.scene import SceneCfg
 from unilab.managers import ObservationGroupCfg, ObservationTermCfg, TerminationTermCfg
+
 from simtoolreal_rl_unilab.tasks.simtoolreal import (
     DexBenchTaskAssets,
     DexBenchTrajectory,

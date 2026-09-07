@@ -9,9 +9,9 @@ import pytest
 from hydra import compose, initialize_config_dir
 from hydra.core.global_hydra import GlobalHydra
 from omegaconf import DictConfig
-
 from unilab.base import registry
 from unilab.base.config_adapter import BackendAdapter
+
 from simtoolreal_rl_unilab.tasks.simtoolreal import (
     SIMTOOLREAL_ACTUATOR_NAMES,
     SIMTOOLREAL_CANONICAL_JOINT_NAMES,

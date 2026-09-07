@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-
 from unilab.managers import TerminationTermCfg
+
 from simtoolreal_rl_unilab.tasks.simtoolreal import (
     SimToolRealLifecycleTerm,
     SimToolRealRuntime,

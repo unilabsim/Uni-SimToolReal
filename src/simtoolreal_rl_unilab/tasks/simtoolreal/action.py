@@ -18,7 +18,6 @@ from numbers import Real
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
 import numpy as np
-
 from unilab.dtype_config import get_global_dtype
 from unilab.managers import ActionTerm, ActionTermCfg
 
