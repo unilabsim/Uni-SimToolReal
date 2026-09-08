@@ -316,6 +316,19 @@ def test_simtoolreal_owner_promotes_engine_autoreset_to_termination(
     monkeypatch,
 ) -> None:
     runtime = variants_module.SimToolRealRuntime.create(2)
+    runtime.reward_terms = {
+        name: np.zeros(2, dtype=np.float32)
+        for name in (
+            "lifting_rew",
+            "lift_bonus_rew",
+            "fingertip_delta_rew",
+            "keypoint_rew",
+            "kuka_actions_penalty",
+            "hand_actions_penalty",
+            "bonus_rew",
+            "total_reward",
+        )
+    }
     object_data = SimpleNamespace(
         root_link_pos_w=np.asarray([[0.0, 0.0, 0.5], [0.0, 0.0, 0.7]], dtype=np.float32),
         root_link_quat_w=np.tile([1.0, 0.0, 0.0, 0.0], (2, 1)).astype(np.float32),
@@ -330,13 +343,21 @@ def test_simtoolreal_owner_promotes_engine_autoreset_to_termination(
     env.simtoolreal_backend = SimpleNamespace(
         get_step_autoreset_mask=lambda: np.asarray([False, True], dtype=np.bool_)
     )
+    env.termination_manager = SimpleNamespace(
+        get_term_cfg=lambda name: SimpleNamespace(
+            func=SimpleNamespace(current_success_tolerance=0.075)
+        )
+    )
     env.scene = {"object": SimpleNamespace(data=object_data)}
     env.action_manager = SimpleNamespace(
         get_term=lambda name: SimpleNamespace(reset=lambda env_ids: None)
     )
     env.reset_terminated = np.zeros(2, dtype=np.bool_)
     env.reset_buf = np.zeros(2, dtype=np.bool_)
-    state = SimpleNamespace(terminated=np.zeros(2, dtype=np.bool_))
+    state = SimpleNamespace(
+        terminated=np.zeros(2, dtype=np.bool_),
+        info={"log": {}, "steps": np.zeros(2, dtype=np.int64)},
+    )
     monkeypatch.setattr(
         variants_module.ManagerBasedRlEnv,
         "_update_state_in_read_phase",
@@ -350,8 +371,115 @@ def test_simtoolreal_owner_promotes_engine_autoreset_to_termination(
     np.testing.assert_array_equal(env.reset_buf, [False, True])
 
 
+def test_simtoolreal_owner_publishes_task_owned_log_contract(monkeypatch) -> None:
+    runtime = variants_module.SimToolRealRuntime.create(2)
+    runtime.reward_terms = {
+        name: np.asarray(values, dtype=np.float32)
+        for name, values in {
+            "lifting_rew": [1.0, 3.0],
+            "lift_bonus_rew": [2.0, 4.0],
+            "fingertip_delta_rew": [3.0, 5.0],
+            "keypoint_rew": [4.0, 6.0],
+            "kuka_actions_penalty": [-1.0, -3.0],
+            "hand_actions_penalty": [-2.0, -4.0],
+            "bonus_rew": [10.0, 14.0],
+            "total_reward": [17.0, 25.0],
+        }.items()
+    }
+    runtime.is_success[:] = [True, False]
+    runtime.successes[:] = [4, 6]
+    runtime.previous_episode_successes[:] = [2, 8]
+    runtime.lifted[:] = [True, False]
+    runtime.keypoints_max_dist[:] = [0.25, 0.5]
+    env = variants_module.SimToolRealManagerBasedEnv.__new__(
+        variants_module.SimToolRealManagerBasedEnv
+    )
+    env._num_envs = 2
+    env.simtoolreal_runtime = runtime
+    env.simtoolreal_backend = SimpleNamespace(
+        get_step_autoreset_mask=lambda: np.zeros(2, dtype=bool)
+    )
+    env.reset_terminated = np.zeros(2, dtype=bool)
+    env.reset_buf = np.zeros(2, dtype=bool)
+    lifecycle = SimpleNamespace(current_success_tolerance=0.075)
+    env.termination_manager = SimpleNamespace(
+        get_term_cfg=lambda name: SimpleNamespace(func=lifecycle)
+    )
+    state = SimpleNamespace(
+        terminated=np.zeros(2, dtype=bool),
+        info={
+            "log": {
+                "generic": 1.0,
+                "Episode_Reward/old": 2.0,
+                "Episode_Termination/old": 3.0,
+            },
+            "steps": np.zeros(2, dtype=np.int64),
+        },
+    )
+
+    def parent_update(self, value):
+        runtime.reward_terms["lifting_rew"][:] = [5.0, 7.0]
+        return value
+
+    monkeypatch.setattr(
+        variants_module.ManagerBasedRlEnv,
+        "_update_state_in_read_phase",
+        parent_update,
+    )
+
+    result = env._update_state_in_read_phase(state)
+    log = result.info["log"]
+    expected = {
+        "reward/lifting_rew": 6.0,
+        "reward/lift_bonus_rew": 3.0,
+        "reward/fingertip_delta_rew": 4.0,
+        "reward/keypoint_rew": 5.0,
+        "reward/kuka_actions_penalty": -2.0,
+        "reward/hand_actions_penalty": -3.0,
+        "reward/bonus_rew": 12.0,
+        "reward/total_reward": 21.0,
+        "success/step_rate": 0.5,
+        "success/episode_mean": 5.0,
+        "success/prev_episode_mean": 5.0,
+        "success/current_tolerance": 0.075,
+        "object/lifted_rate": 0.5,
+        "object/keypoints_max_dist": 0.375,
+    }
+    task_log = {
+        key: value
+        for key, value in log.items()
+        if key.startswith(("reward/", "success/", "object/"))
+    }
+    assert set(task_log) == set(expected)
+    for key, value in expected.items():
+        assert log[key] == pytest.approx(value)
+        assert isinstance(log[key], float)
+        assert np.isfinite(log[key])
+    assert log["generic"] == 1.0
+    assert log["Episode_Reward/old"] == 2.0
+    assert log["Episode_Termination/old"] == 3.0
+
+    runtime.reset(np.asarray([0, 1], dtype=np.int32))
+    assert result.info["log"]["reward/total_reward"] == pytest.approx(21.0)
+    assert result.info["log"]["Episode_Reward/old"] == 2.0
+    assert result.info["log"]["Episode_Termination/old"] == 3.0
+
+
 def test_simtoolreal_owner_reanchors_action_targets_for_autoreset_rows(monkeypatch) -> None:
     runtime = variants_module.SimToolRealRuntime.create(2)
+    runtime.reward_terms = {
+        name: np.zeros(2, dtype=np.float32)
+        for name in (
+            "lifting_rew",
+            "lift_bonus_rew",
+            "fingertip_delta_rew",
+            "keypoint_rew",
+            "kuka_actions_penalty",
+            "hand_actions_penalty",
+            "bonus_rew",
+            "total_reward",
+        )
+    }
     object_data = SimpleNamespace(
         root_link_pos_w=np.zeros((2, 3), dtype=np.float32),
         root_link_quat_w=np.tile([1.0, 0.0, 0.0, 0.0], (2, 1)).astype(np.float32),
@@ -387,7 +515,15 @@ def test_simtoolreal_owner_reanchors_action_targets_for_autoreset_rows(monkeypat
     )
     env.reset_terminated = np.zeros(2, dtype=np.bool_)
     env.reset_buf = np.zeros(2, dtype=np.bool_)
-    state = SimpleNamespace(terminated=np.zeros(2, dtype=np.bool_))
+    env.termination_manager = SimpleNamespace(
+        get_term_cfg=lambda name: SimpleNamespace(
+            func=SimpleNamespace(current_success_tolerance=0.075)
+        )
+    )
+    state = SimpleNamespace(
+        terminated=np.zeros(2, dtype=np.bool_),
+        info={"log": {}, "steps": np.zeros(2, dtype=np.int64)},
+    )
     monkeypatch.setattr(
         variants_module.ManagerBasedRlEnv,
         "_update_state_in_read_phase",

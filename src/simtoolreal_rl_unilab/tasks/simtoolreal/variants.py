@@ -43,6 +43,16 @@ _RESET_POSE_PARAM_NAMES = (
     "reset_dof_vel_random_interval",
     "fixed_goal_pose",
 )
+_SIMTOOLREAL_REWARD_LOG_TERMS = (
+    "lifting_rew",
+    "lift_bonus_rew",
+    "fingertip_delta_rew",
+    "keypoint_rew",
+    "kuka_actions_penalty",
+    "hand_actions_penalty",
+    "bonus_rew",
+    "total_reward",
+)
 
 
 def load_simtoolreal_fixed_trajectory(
@@ -310,6 +320,24 @@ class SimToolRealManagerBasedEnv(ManagerBasedRlEnv):
         if autoreset_ids.size:
             self.action_manager.get_term("robot").reset(env_ids=autoreset_ids)
         updated = super()._update_state_in_read_phase(state)
+        runtime = self.simtoolreal_runtime
+        log = updated.info.setdefault("log", {})
+
+        def scalar(name: str, value: Any) -> None:
+            numeric = float(np.mean(value))
+            if not np.isfinite(numeric):
+                raise ValueError(f"SimToolReal log metric {name!r} is non-finite")
+            log[name] = numeric
+
+        for term_name in _SIMTOOLREAL_REWARD_LOG_TERMS:
+            scalar(f"reward/{term_name}", runtime.reward_terms[term_name])
+        scalar("success/step_rate", runtime.is_success)
+        scalar("success/episode_mean", runtime.successes)
+        scalar("success/prev_episode_mean", runtime.previous_episode_successes)
+        lifecycle = self.termination_manager.get_term_cfg("lifecycle").func
+        scalar("success/current_tolerance", lifecycle.current_success_tolerance)
+        scalar("object/lifted_rate", runtime.lifted)
+        scalar("object/keypoints_max_dist", runtime.keypoints_max_dist)
         if np.any(autoreset):
             np.logical_or(self.reset_terminated, autoreset, out=self.reset_terminated)
             np.logical_or(self.reset_buf, autoreset, out=self.reset_buf)
