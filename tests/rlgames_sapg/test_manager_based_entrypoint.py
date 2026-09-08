@@ -51,6 +51,24 @@ def test_sapg_entrypoint_imports_public_sim2sim_contract() -> None:
     assert entrypoint.resolve_sim2sim_config.__module__ == "unilab.utils.sim2sim"
 
 
+def test_training_env_override_receives_configured_training_seed() -> None:
+    from simtoolreal_rl_unilab.entrypoints.train_sapg import build_training_env_cfg_override
+
+    cfg = _compose_owner("rl_games.params.seed=123")
+    override = build_training_env_cfg_override(cfg, training_seed=123)
+
+    assert override["seed"] == 123
+
+
+def test_training_env_override_preserves_explicit_environment_seed() -> None:
+    from simtoolreal_rl_unilab.entrypoints.train_sapg import build_training_env_cfg_override
+
+    cfg = _compose_owner("rl_games.params.seed=123", "+env.seed=987")
+    override = build_training_env_cfg_override(cfg, training_seed=123)
+
+    assert override["seed"] == 987
+
+
 def test_sapg_adapter_accepts_manager_based_unbounded_action_space() -> None:
     from simtoolreal_rl_unilab.integrations.rlgames_sapg.env_adapter import RlGamesNpEnvAdapter
 

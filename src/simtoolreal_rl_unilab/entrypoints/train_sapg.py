@@ -38,6 +38,27 @@ from simtoolreal_rl_unilab.integrations.rlgames_sapg.runtime import execute_nati
 ROOT_DIR = Path(__file__).resolve().parents[1]
 
 
+def build_training_env_cfg_override(
+    cfg: DictConfig,
+    *,
+    root_dir: str | Path = ROOT_DIR,
+    training_seed: int | None,
+) -> dict[str, Any]:
+    """Build the task override and default its RNG seed from training config.
+
+    Manager-Based environments own their local RNG through ``env.seed``.  The
+    training seed is only a default: an explicitly configured ``env.seed``
+    remains authoritative.  This keeps RL-Games' process/global seeding
+    semantics separate from task-environment construction.
+    """
+    override = BackendAdapter(
+        cfg, root_dir=root_dir, algo_name="rlgames_sapg"
+    ).build_task_env_cfg_override()
+    if override.get("seed") is None and training_seed is not None:
+        override["seed"] = int(training_seed)
+    return override
+
+
 @dataclass(frozen=True)
 class TrainingRun:
     run_dir: Path
@@ -152,9 +173,9 @@ def run_playback(
     env = None
     try:
         ensure_registry()
-        override = BackendAdapter(
-            cfg, root_dir=root_dir, algo_name="rlgames_sapg"
-        ).build_task_env_cfg_override()
+        override = build_training_env_cfg_override(
+            cfg, root_dir=root_dir, training_seed=seed_info.effective_seed
+        )
         env = env_factory(
             cfg=cfg,
             num_envs=int(cfg.training.play_env_num),
@@ -248,9 +269,9 @@ def run_training(
     tracker.start()
     try:
         ensure_registry()
-        override = BackendAdapter(
-            cfg, root_dir=root_dir, algo_name="rlgames_sapg"
-        ).build_task_env_cfg_override()
+        override = build_training_env_cfg_override(
+            cfg, root_dir=root_dir, training_seed=seed_info.effective_seed
+        )
         env = env_factory(cfg=cfg, num_envs=int(cfg.algo.num_envs), env_cfg_override=override)
         adapter = adapter_factory(env, device=str(cfg.training.device))
         observer = observer_factory(tracker)
