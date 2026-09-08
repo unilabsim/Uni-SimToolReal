@@ -306,6 +306,9 @@ class SimToolRealManagerBasedEnv(ManagerBasedRlEnv):
         # task-owned observation cache would otherwise be reused for one frame.
         self._invalidate_simtoolreal_observation_cache()
         autoreset = simtoolreal_autoreset(self)
+        autoreset_ids = np.flatnonzero(autoreset)
+        if autoreset_ids.size:
+            self.action_manager.get_term("robot").reset(env_ids=autoreset_ids)
         updated = super()._update_state_in_read_phase(state)
         if np.any(autoreset):
             np.logical_or(self.reset_terminated, autoreset, out=self.reset_terminated)

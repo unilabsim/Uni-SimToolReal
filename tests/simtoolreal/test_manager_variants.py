@@ -331,6 +331,9 @@ def test_simtoolreal_owner_promotes_engine_autoreset_to_termination(
         get_step_autoreset_mask=lambda: np.asarray([False, True], dtype=np.bool_)
     )
     env.scene = {"object": SimpleNamespace(data=object_data)}
+    env.action_manager = SimpleNamespace(
+        get_term=lambda name: SimpleNamespace(reset=lambda env_ids: None)
+    )
     env.reset_terminated = np.zeros(2, dtype=np.bool_)
     env.reset_buf = np.zeros(2, dtype=np.bool_)
     state = SimpleNamespace(terminated=np.zeros(2, dtype=np.bool_))
@@ -345,6 +348,57 @@ def test_simtoolreal_owner_promotes_engine_autoreset_to_termination(
     np.testing.assert_array_equal(result.terminated, [False, True])
     np.testing.assert_array_equal(env.reset_terminated, [False, True])
     np.testing.assert_array_equal(env.reset_buf, [False, True])
+
+
+def test_simtoolreal_owner_reanchors_action_targets_for_autoreset_rows(monkeypatch) -> None:
+    runtime = variants_module.SimToolRealRuntime.create(2)
+    object_data = SimpleNamespace(
+        root_link_pos_w=np.zeros((2, 3), dtype=np.float32),
+        root_link_quat_w=np.tile([1.0, 0.0, 0.0, 0.0], (2, 1)).astype(np.float32),
+        root_link_lin_vel_w=np.zeros((2, 3), dtype=np.float32),
+        root_link_ang_vel_w=np.zeros((2, 3), dtype=np.float32),
+    )
+    robot_data = SimpleNamespace(
+        joint_pos=np.asarray([[1.0, 2.0], [3.0, 4.0]], dtype=np.float32)
+    )
+    calls: list[np.ndarray] = []
+    action_term = SimpleNamespace(target=np.full((2, 2), 9.0, dtype=np.float32))
+
+    def reset_action(env_ids):
+        ids = np.asarray(env_ids)
+        calls.append(ids)
+        action_term.target[ids] = robot_data.joint_pos[ids]
+
+    action_term.reset = reset_action
+    env = variants_module.SimToolRealManagerBasedEnv.__new__(
+        variants_module.SimToolRealManagerBasedEnv
+    )
+    env._num_envs = 2
+    env.simtoolreal_runtime = runtime
+    env.simtoolreal_backend = SimpleNamespace(
+        get_step_autoreset_mask=lambda: np.asarray([False, True], dtype=np.bool_)
+    )
+    env.scene = {
+        "object": SimpleNamespace(data=object_data),
+        "robot": SimpleNamespace(data=robot_data),
+    }
+    env.action_manager = SimpleNamespace(
+        get_term=lambda name: action_term
+    )
+    env.reset_terminated = np.zeros(2, dtype=np.bool_)
+    env.reset_buf = np.zeros(2, dtype=np.bool_)
+    state = SimpleNamespace(terminated=np.zeros(2, dtype=np.bool_))
+    monkeypatch.setattr(
+        variants_module.ManagerBasedRlEnv,
+        "_update_state_in_read_phase",
+        lambda self, value: value,
+    )
+
+    env._update_state_in_read_phase(state)
+
+    assert len(calls) == 1
+    np.testing.assert_array_equal(calls[0], [1])
+    np.testing.assert_array_equal(action_term.target, [[9.0, 9.0], [3.0, 4.0]])
 
 
 def test_simtoolreal_env_close_releases_generated_models(monkeypatch) -> None:
