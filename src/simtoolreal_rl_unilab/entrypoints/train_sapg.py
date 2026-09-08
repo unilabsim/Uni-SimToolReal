@@ -153,10 +153,10 @@ def run_playback(
         strict=bool(cfg.training.sim2sim_strict),
     )
 
+    seed_info = apply_configured_training_seed(cfg)
     owns_tracker = tracker is None
     if owns_tracker:
         run_dir = create_evaluation_run_dir(task_root)
-        seed_info = apply_configured_training_seed(cfg)
         active_tracker = _tracker(
             cfg,
             root_dir=root_dir,
