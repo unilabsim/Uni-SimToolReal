@@ -15,6 +15,7 @@ from unilab.base.config_adapter import BackendAdapter
 from simtoolreal_rl_unilab.tasks.simtoolreal import (
     SIMTOOLREAL_ACTUATOR_NAMES,
     SIMTOOLREAL_CANONICAL_JOINT_NAMES,
+    simtoolreal_observation,
 )
 
 ROOT_DIR = Path(__file__).parents[2]
@@ -119,11 +120,20 @@ def test_simtoolreal_mujoco_owner_resets_and_steps_through_registry() -> None:
         assert np.isfinite(obs["obs"]).all()
         assert env.action_space.shape == (29,)
 
-        state = env.step(np.zeros((1, env.action_space.shape[0]), dtype=np.float32))
+        reset_joint_pos = env.scene["robot"].data.joint_pos.copy()
+        state = env.step(np.ones((1, env.action_space.shape[0]), dtype=np.float32))
+        assert not np.array_equal(env.scene["robot"].data.joint_pos, reset_joint_pos)
         assert isinstance(state.obs, dict)
         assert state.obs["obs"].shape == obs["obs"].shape
         assert np.isfinite(state.obs["obs"]).all()
         assert np.isfinite(state.reward).all()
+
+        cached = simtoolreal_observation(env, "palm_pos", mode="clean").copy()
+        env._invalidate_simtoolreal_observation_cache()
+        env.simtoolreal_runtime.palm_pos[:, 0] += 0.05
+        env.simtoolreal_runtime.sensor_state_step = env.step_counter
+        refreshed = simtoolreal_observation(env, "palm_pos", mode="clean")
+        assert not np.array_equal(refreshed, cached)
     finally:
         env.close()
 

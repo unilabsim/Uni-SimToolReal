@@ -273,6 +273,13 @@ class SimToolRealManagerBasedEnv(ManagerBasedRlEnv):
             )
         super()._materialize_backend()
 
+    def _invalidate_simtoolreal_observation_cache(self) -> None:
+        """Force task observations to reread state after a physics transition."""
+        runtime = self.simtoolreal_runtime
+        runtime.sensor_state_step = -1
+        runtime.observation_base_step = -1
+        runtime.observation_actor_step = -1
+
     def reset(self, env_indices=None, *, seed=None, env_ids=None, options=None):
         """Expose reset rows to task-owned observation queues during backfill."""
         ids = self._normalize_reset_ids(env_indices, env_ids)
@@ -294,6 +301,10 @@ class SimToolRealManagerBasedEnv(ManagerBasedRlEnv):
 
     def _update_state_in_read_phase(self, state):
         """Clear MuJoCo engine-reset caches before manager terms read geometry."""
+        # Reset observations are computed while ``step_counter`` is still zero.
+        # The first post-physics transition has that same counter value, so the
+        # task-owned observation cache would otherwise be reused for one frame.
+        self._invalidate_simtoolreal_observation_cache()
         autoreset = simtoolreal_autoreset(self)
         updated = super()._update_state_in_read_phase(state)
         if np.any(autoreset):
