@@ -8,6 +8,8 @@
 
 Uni-simtoolreal trains the SimToolReal teacher policy with RL-Games SAPG on UniLab and UniSim, then evaluates checkpoints with the 24 committed DexToolBench scenes. Training uses a KUKA iiwa14 arm and SHARPA hand over a deterministic 1,200-tool MJCF pool. Evaluation loads committed static scenes directly in MuJoCo.
 
+Reference implementation: [tylerlum/simtoolreal](https://github.com/tylerlum/simtoolreal)
+
 ## Scope
 
 - **SimToolReal teacher training:** 24,576 parallel environments, six RL-Games exploration blocks, and the full 1,200-tool pool.
