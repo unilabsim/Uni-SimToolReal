@@ -1,0 +1,17 @@
+# @package _global_
+defaults:
+  - /task/simtoolreal/base
+  - _self_
+
+training:
+  task_name: SimToolReal
+  sim_backend: mjwarp
+
+# The E profile uses three fixed-variant MJWarp groups under one logical clock.
+env:
+  mjwarp_nconmax: 256
+  mjwarp_nccdmax: 160
+  mjwarp_njmax: 768
+  mjwarp_njmax_nnz: 12288
+  mjwarp_epa_horizon: 48
+  mjwarp_overflow_check_interval: 1

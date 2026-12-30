@@ -1,6 +1,6 @@
 defaults:
   - _self_
-  - task: simtoolreal/mujoco
+  - task: simtoolreal/mjwarp
 
 algo:
   algo: rlgames_sapg
@@ -20,9 +20,9 @@ algo:
   obs_normalization: ${rl_games.params.config.normalize_input}
 
 training:
-  # Keep direct Hydra composition coherent with the fixed MuJoCo task leaf.
+  # Keep direct Hydra composition coherent with the fixed MJWarp task leaf.
   task_name: SimToolReal
-  sim_backend: mujoco
+  sim_backend: mjwarp
   device: cuda:0
   logger: tensorboard
   wandb_project: unilab
@@ -36,15 +36,15 @@ training:
   log_root: null
   log_dir: null
   play_only: false
-  no_play: false
+  no_play: true
   sim2sim_strict: true
   play_render_mode: auto
   play_env_num: 6
   render_spacing: 1.0
   play_steps: 600
-  cam_distance: 2.0
-  cam_elevation: -20.0
-  cam_azimuth: 90.0
+  cam_distance: 1.75
+  cam_elevation: -31.0
+  cam_azimuth: 117.0
   cam_lookat: null
   cam_tracking: false
   cam_tracking_env_idx: 0
@@ -89,7 +89,7 @@ rl_games:
       device_name: ${training.device}
       multi_gpu: false
       ppo: true
-      mixed_precision: true
+      mixed_precision: false
       normalize_input: true
       normalize_value: true
       normalize_advantage: true
@@ -123,7 +123,7 @@ rl_games:
       score_to_win: 1000000
       max_epochs: 1000000
       save_best_after: 100
-      save_frequency: 3000
+      save_frequency: 100
       print_stats: true
       player:
         deterministic: false

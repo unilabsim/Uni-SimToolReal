@@ -1,10 +1,4 @@
-"""Entity-split MJCF asset tests.
-
-The entity sources are consumed through the official composition channel
-(unisim ``entity_assets`` + ``EntityVariantBinding``). These tests pin the
-split output's compile contracts, catalog value transcription, and MuJoCo
-composition integration including the composed home pose.
-"""
+"""Verify individual MJCF exports and the composed MJWarp home pose."""
 
 from __future__ import annotations
 
@@ -25,7 +19,7 @@ from simtoolreal_unilab.tasks.simtoolreal.entity_mjcf_writer import (
 )
 from simtoolreal_unilab.tasks.simtoolreal.tool_catalog import build_tool_catalog
 
-NUM_PER_TYPE = 2  # 24 tools keep the test fast; the full 1200 run is the A-form gate.
+NUM_PER_TYPE = 2
 
 
 @pytest.fixture(scope="module")
@@ -122,13 +116,13 @@ def test_diagonalized_inertials_reconstruct_the_same_tensors(entity_set):
 
 
 def test_headless_bform_has_no_goalviz_entity(entity_set):
-    """GoalViz is intentionally absent from the headless B-form output."""
+    """GoalViz is intentionally absent from the physics scene."""
     _, manifest = entity_set
     assert "goalviz" not in manifest["entities"]
     assert not any("goalviz" in name for name in manifest["tool_files"])
 
 
-def test_tools_same_layout_and_compile(entity_set):
+def test_tools_compile_with_only_physical_parts(entity_set):
     out, manifest = entity_set
     layouts = set()
     for name in manifest["tool_files"]:
@@ -142,7 +136,7 @@ def test_tools_same_layout_and_compile(entity_set):
                 ),
             )
         )
-    assert len(layouts) == 1  # SAME_LAYOUT across every tool variant
+    assert len(layouts) == 2 and {count for count, _ in layouts} == {2, 4}
 
 
 def test_tool_files_match_catalog_values(entity_set):
@@ -162,79 +156,18 @@ def test_tool_files_match_catalog_values(entity_set):
         np.testing.assert_allclose(model.body_inertia[body], spec.diaginertia, rtol=0, atol=0)
 
 
-def test_composed_scene_home_pose(entity_set):
-    """The officially composed B-form scene lands every entity at home."""
-    out, manifest = entity_set
-    tools = sorted((out / "tools").glob("*.xml"))
-    from unisim.dr.types import FixedVariantLayout, FixedVariantPlan, ModelSourceDescriptor
-    from unisim.entities import (
-        EntityInitialState,
-        EntityVariantBinding,
-        SceneEntitySpec,
-    )
-    from unisim.mjcf_compiler import compose_scene
-    from unisim.scene import SceneCfg
-
-    scene = SceneCfg(
-        entity_assets=(
-            SceneEntitySpec(
-                name="robot",
-                source=ModelSourceDescriptor(str(out / "robot.xml")),
-                kind="articulation",
-                root_mode="fixed",
-                initial_state=EntityInitialState(position=(0.0, 0.8, 0.0)),
-            ),
-            SceneEntitySpec(
-                name="table",
-                source=ModelSourceDescriptor(str(out / "table.xml")),
-                kind="rigid",
-                root_mode="kinematic",
-                initial_state=EntityInitialState(position=(0.0, 0.0, 0.38)),
-            ),
-            SceneEntitySpec(
-                name="floor",
-                source=ModelSourceDescriptor(str(out / "floor.xml")),
-                kind="rigid",
-                root_mode="kinematic",
-            ),
-            SceneEntitySpec(
-                name="object",
-                source=ModelSourceDescriptor(str(tools[0])),
-                kind="rigid",
-                root_mode="floating",
-                initial_state=EntityInitialState(position=(0.0, 0.0, 0.63)),
-            ),
-        ),
-        entity_variant=EntityVariantBinding(
-            target_entity="object",
-            plan=FixedVariantPlan(
-                variants=tuple(ModelSourceDescriptor(str(p)) for p in tools),
-                assignment=np.arange(4, dtype=np.int32) % len(tools),
-                layout=FixedVariantLayout.SAME_LAYOUT,
-            ),
-        ),
-        default_keyframe_name="home",
-    )
-    composed = compose_scene(scene, 4, 1 / 120)
-    try:
-        b_model = composed.model
-        assert (b_model.nq, b_model.nv, b_model.nu) == (36, 35, 29)
-        assert b_model.nexclude == 35  # source-authored excludes carried
-        # The headless production shape is exactly four entities.
-        goalviz_body = mujoco.mj_name2id(b_model, mujoco.mjtObj.mjOBJ_BODY, "goalviz/object_root")
-        assert goalviz_body < 0
-
-        b_data = mujoco.MjData(b_model)
-        mujoco.mj_resetDataKeyframe(
-            b_model, b_data, mujoco.mj_name2id(b_model, mujoco.mjtObj.mjOBJ_KEY, "home")
-        )
-        mujoco.mj_forward(b_model, b_data)
-
-        def body_pos(name):
-            return b_data.xpos[mujoco.mj_name2id(b_model, mujoco.mjtObj.mjOBJ_BODY, name)].copy()
-
-        # Home FK on the composed scene: frozen spawn poses land exactly.
-        np.testing.assert_allclose(body_pos("robot/iiwa14_link_0"), (0.0, 0.8, 0.0), atol=1e-12)
-        np.testing.assert_allclose(body_pos("object/object_root"), (0.0, 0.0, 0.63), atol=1e-12)
-    finally:
-        composed.close()
+def test_composed_scene_home_pose(training_catalog):
+    """All topologies place the robot, free tool and moving table at home."""
+    for topology in ("box_only", "box_box", "capsule_box"):
+        record = next(t for t in training_catalog.tools if t["topology"] == topology)
+        model = mujoco.MjModel.from_xml_path(str(training_catalog.root / record["model"]))
+        data = mujoco.MjData(model)
+        mujoco.mj_resetDataKeyframe(model, data, model.key("home").id)
+        mujoco.mj_forward(model, data)
+        assert model.nmocap == 1 and model.body("table").mocapid[0] == 0
+        for body, expected in (
+            ("iiwa14_link_0", (0, 0.8, 0)),
+            ("object_root", (0, 0, 0.63)),
+            ("table", (0, 0, 0.38)),
+        ):
+            np.testing.assert_allclose(data.xpos[model.body(body).id], expected, atol=1e-12)

@@ -13,12 +13,7 @@ def _value(cfg: DictConfig, path: str):
 
 
 def preflight_config(cfg: DictConfig) -> None:
-    """Reject unsupported execution/config modes before environment creation.
-
-    Task- and backend-neutral: observation/action dimensions are validated by
-    the env adapter against the live ``TorchEnv`` contract, so this layer only
-    pins the native SAPG structural invariants.
-    """
+    """Reject unsupported execution/config modes before environment creation."""
     if str(_value(cfg, "algo.algo")) != "rlgames_sapg":
         raise ValueError("wrong native owner: algo.algo must be rlgames_sapg")
 
@@ -62,3 +57,23 @@ def preflight_config(cfg: DictConfig) -> None:
     mode = str(_value(cfg, "algo.checkpoint_load_mode"))
     if mode not in {"none", "resume", "weights"}:
         raise ValueError("checkpoint_load_mode must be none, resume, or weights")
+
+    if (cfg.training.task_name, cfg.training.sim_backend, cfg.training.device) != (
+        "SimToolReal",
+        "mjwarp",
+        "cuda:0",
+    ):
+        raise ValueError("The SimToolReal teacher requires MJWarp on cuda:0")
+    if native.mixed_precision or horizon != 16 or sequence != 16:
+        raise ValueError("E requires FP32 and complete 16-step recurrent sequences")
+    if native.mini_epochs != 2 or native.central_value_config.mini_epochs != 2:
+        raise ValueError("E requires two passes per learner")
+    if (
+        native.minibatch_size != rows // 4
+        or native.central_value_config.minibatch_size != rows // 4
+    ):
+        raise ValueError("E requires four minibatches per pass")
+    if native.max_epochs < 1 or native.save_frequency < 1:
+        raise ValueError("max_epochs and save_frequency must be positive")
+    if int(cfg.algo.seed) != int(params.seed) or not 0 <= int(params.seed) < 2**32:
+        raise ValueError("Choose one valid seed via rl_games.params.seed")

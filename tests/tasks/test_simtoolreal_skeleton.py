@@ -11,7 +11,7 @@ from simtoolreal_unilab.tasks.simtoolreal import config as simtoolreal_config
 def test_simtoolreal_registered_backends():
     registry.ensure_registries()
     meta = registry._envs["SimToolReal"]
-    assert set(meta.env_factory_dict) == {"mujoco"}
+    assert set(meta.env_factory_dict) == {"mjwarp"}
 
 
 def test_canonical_layout_constants():

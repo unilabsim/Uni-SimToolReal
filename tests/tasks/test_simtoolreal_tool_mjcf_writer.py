@@ -79,14 +79,11 @@ def test_mjcf_geometry_matches_tool_spec(spec: ToolSpec, tmp_path: Path):
             )
             np.testing.assert_allclose(model.geom_quat[geom_id], _HANDLE_CYL_QUAT, atol=1e-15)
 
-    head_col, head_vis = _geom("object_head_col"), _geom("object_head_vis")
     if spec.head_scale is None:
-        # Headless placeholder: epsilon-size box at the body origin.
-        for geom_id in (head_col, head_vis):
-            assert model.geom_type[geom_id] == mujoco.mjtGeom.mjGEOM_BOX
-            assert model.geom_size[geom_id].max() < 1e-5
-            np.testing.assert_allclose(model.geom_pos[geom_id], (0.0, 0.0, 0.0), atol=1e-18)
+        assert model.ngeom == 2
+        assert mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "object_head_col") == -1
     else:
+        head_col, head_vis = _geom("object_head_col"), _geom("object_head_vis")
         half = tuple(v / 2 for v in spec.head_scale)
         x_offset = spec.handle_scale[0] / 2 + spec.head_scale[0] / 2
         for geom_id in (head_col, head_vis):
@@ -97,15 +94,13 @@ def test_mjcf_geometry_matches_tool_spec(spec: ToolSpec, tmp_path: Path):
 
 @pytest.mark.parametrize("spec", CATALOG, ids=lambda s: f"{s.type}-{s.topology}")
 def test_mjcf_visual_and_collision_geom_roles(spec: ToolSpec, tmp_path: Path):
-    """Fixed four-slot layout (M-J2 same-layout rule); roles by contact bits."""
+    """Each actual primitive has a visual and a collision shape."""
     model = mujoco.MjModel.from_xml_path(str(write_tool_mjcf(spec, tmp_path / "tool.xml")))
     names = [mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_GEOM, g) for g in range(model.ngeom)]
-    assert names == [
-        "object_handle_col",
-        "object_handle_vis",
-        "object_head_col",
-        "object_head_vis",
-    ]
+    expected = ["object_handle_col", "object_handle_vis"]
+    if spec.head_scale is not None:
+        expected.extend(["object_head_col", "object_head_vis"])
+    assert names == expected
     collisions = visuals = 0
     for g in range(model.ngeom):
         contacting = model.geom_contype[g] != 0 or model.geom_conaffinity[g] != 0
@@ -115,21 +110,14 @@ def test_mjcf_visual_and_collision_geom_roles(spec: ToolSpec, tmp_path: Path):
             np.testing.assert_allclose(model.geom_friction[g], (0.5, 0.005, 0.0001))
         else:
             visuals += 1
-    # Both collision slots always exist (same-layout rule); the headless
-    # placeholder keeps contact bits but is epsilon-sized and enclosed.
-    assert collisions == 2
-    assert visuals == 2
-    if spec.head_scale is None:
-        head_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, "object_head_col")
-        assert model.geom_size[head_id].max() < 1e-5
+    assert collisions == visuals == (1 if spec.head_scale is None else 2)
 
 
-def test_all_variants_share_public_layout(tmp_path: Path):
-    """M-J2 same-layout contract: identical geom names/counts across topologies."""
-    layouts = []
+def test_variants_share_layout_within_topologies(tmp_path: Path):
+    layouts = {}
     for index, spec in enumerate(CATALOG):
         model = mujoco.MjModel.from_xml_path(str(write_tool_mjcf(spec, tmp_path / f"t{index}.xml")))
-        layouts.append(
+        layouts.setdefault(spec.topology, set()).add(
             (
                 model.ngeom,
                 tuple(
@@ -138,7 +126,7 @@ def test_all_variants_share_public_layout(tmp_path: Path):
                 ),
             )
         )
-    assert len(set(layouts)) == 1
+    assert len(layouts) == 3 and all(len(group) == 1 for group in layouts.values())
 
 
 def test_mjcf_handle_cylinder_orientation(tmp_path: Path):

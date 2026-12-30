@@ -1,4 +1,4 @@
-# Uni-simtoolreal
+# Uni-SimToolReal
 
 [中文](README_zh.md)
 
@@ -6,47 +6,55 @@
 | --- | --- |
 | <img src="docs/demos/demo-3.gif" alt="SimToolReal demonstration" width="360"> | <img src="docs/demos/demo-4.gif" alt="SimToolReal demonstration" width="360"> |
 
-Uni-simtoolreal trains the SimToolReal teacher policy with RL-Games SAPG on UniLab and UniSim, then evaluates checkpoints with the 24 committed DexToolBench scenes. Training uses a KUKA iiwa14 arm and SHARPA hand over a deterministic 1,200-tool MJCF pool. Evaluation loads committed static scenes directly in MuJoCo.
+Uni-SimToolReal trains a KUKA iiwa14 arm and SHARPA hand with RL-Games SAPG. The teacher uses UniLab TorchEnv and UniSim MJWarp. DexToolBench evaluates the resulting policies on 24 committed MuJoCo scenes.
 
-## Scope
+## Training configuration
 
-- **SimToolReal teacher training:** 24,576 parallel environments, six RL-Games exploration blocks, and the full 1,200-tool pool.
-- **DexToolBench evaluation:** all 24 category/object/task combinations, interactive Viser inspection, and deterministic policy playback.
-- **Fixed runtime:** UniLab TorchEnv, UniSim MuJoCo, mjbatch VariantPack, and the vendored SHA-gated RL-Games SAPG runtime.
+The fixed `simtoolreal/mjwarp` task runs the E configuration in FP32. It maps 24,576 logical environments to 1,200 tools, groups them by collision geometry and preserves the original order for the six SAPG exploration blocks. The solver uses a 48-edge EPA workspace and checks for overflow on every physics call. See [Architecture](docs/architecture.md) for the solver budgets and the update sequence.
 
 ## Requirements
 
-- Linux x86_64
-- NVIDIA GPU with CUDA 13.0 support
-- [uv](https://docs.astral.sh/uv/)
-- Approximately 20 GB of free disk space for dependencies and generated assets
+- Linux x86_64, [uv](https://docs.astral.sh/uv/) and an NVIDIA GPU with a CUDA 13.0-capable driver
+- Sufficient VRAM for the entire batch on one GPU. Training used about 30 GiB of process memory on a 48 GiB GPU. A 24 GiB GPU cannot fit this configuration.
+- About 20 GB of free disk space for dependencies and working files, plus space for checkpoints and logs
 
 ## Quick start
 
 ```bash
-uv sync
+uv sync --locked
 uv run simtoolreal-train
 ```
 
-The default command trains at full production scale. It creates the entity MJCF pool on first use and writes progress to TensorBoard.
+The first launch compiles GPU kernels. Each run builds the tool scenes in a temporary directory. The console prints the run directory under `logs/rlgames_sapg/SimToolReal/`. It contains `run_config.json`, per-update measurements in `history.jsonl` and TensorBoard events in `summaries/`.
+
+```bash
+uv run tensorboard --logdir logs/rlgames_sapg/SimToolReal --host 127.0.0.1
+```
+
+## Checkpoints and playback
+
+Training writes `last/model.pth` every 100 updates and on normal completion. It also writes `best/model.pth` when mean episode reward improves from update 100 onward. Only `last` includes the optimizer, simulation, recurrent and random states needed to resume. Use trusted local checkpoints.
+
+Set `RUN` to the directory name printed during training. Run either command independently to resume training in a new directory or record a policy video in an `eval_*` directory.
+
+```bash
+RUN='replace-with-run-name'
+uv run simtoolreal-train algo.load_run="$RUN" algo.checkpoint_load_mode=resume
+uv run simtoolreal-play --checkpoint-file "logs/rlgames_sapg/SimToolReal/$RUN/last/model.pth" training.play_render_mode=record
+```
+
+For a fresh training run initialized from model weights and normalization statistics, use `algo.checkpoint_load_mode=weights`. Select the best weights with `algo.checkpoint=best/model.pth`.
 
 ## DexToolBench
 
-Open the interactive zero-action viewer:
+Open the Viser controls with zero actions, or pass a run directory and `last` or `best` for deterministic policy evaluation. Both workflows use the GPU simulator and load the selected static scene directly.
 
 ```bash
 uv run simtoolreal-dextoolbench-interactive
+uv run simtoolreal-dextoolbench-interactive --run "logs/rlgames_sapg/SimToolReal/$RUN" --checkpoint last
 ```
 
-Run deterministic policy evaluation with a training run configuration and checkpoint:
-
-```bash
-uv run simtoolreal-dextoolbench-interactive \
-  --run logs/rlgames_sapg/SimToolReal/<run> \
-  --checkpoint last
-```
-
-The launcher provides the upstream category/object/task selectors, Viser controls, object and goal rendering, and evaluation lifecycle. See [DexToolBench MuJoCo evaluation](docs/dextoolbench-mujoco.md).
+See [DexToolBench MuJoCo evaluation](docs/dextoolbench-mujoco.md) for the task catalog and policy controls.
 
 ## Verification
 
@@ -56,10 +64,4 @@ make test
 uv run simtoolreal-assets
 ```
 
-Full acceptance also trains with the default command until RL-Games saves a persistent checkpoint, then loads that checkpoint through the DexToolBench policy path. See [Verification](docs/verification.md).
-
-## Documentation
-
-- [Architecture](docs/architecture.md)
-- [Verification](docs/verification.md)
-- [DexToolBench MuJoCo evaluation](docs/dextoolbench-mujoco.md)
+[Verification](docs/verification.md) covers GPU tests, checkpoint acceptance and measurement of training throughput.

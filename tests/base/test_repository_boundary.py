@@ -1,4 +1,4 @@
-"""Repository boundary for the MuJoCo-only training product."""
+"""Repository boundary for the MJWarp-only training product."""
 
 from __future__ import annotations
 
@@ -54,20 +54,20 @@ def test_first_party_runtime_and_tests_have_no_removed_runtime_terms():
     assert violations == []
 
 
-def test_routing_is_fixed_to_mujoco_constants():
-    assert package_config.DEFAULT_TASK == "simtoolreal/mujoco"
-    assert package_config.SIM_BACKEND == "mujoco"
+def test_routing_is_fixed_to_mjwarp_constants():
+    assert package_config.DEFAULT_TASK == "simtoolreal/mjwarp"
+    assert package_config.SIM_BACKEND == "mjwarp"
     assert not hasattr(package_config, "TASK_BACKENDS")
     assert not hasattr(package_config, "TASK_OWNERS")
 
 
-def test_registry_exposes_only_mujoco_simtoolreal_backend():
+def test_registry_exposes_only_mjwarp_simtoolreal_backend():
     registry.ensure_registries()
     meta = registry._envs["SimToolReal"]
-    assert set(meta.env_factory_dict) == {"mujoco"}
+    assert set(meta.env_factory_dict) == {"mjwarp"}
 
 
-def test_cli_generates_fixed_mujoco_task(monkeypatch):
+def test_cli_generates_fixed_mjwarp_task(monkeypatch):
     captured = {}
     monkeypatch.setattr(sys, "argv", ["simtoolreal-train"])
 
@@ -79,11 +79,11 @@ def test_cli_generates_fixed_mujoco_task(monkeypatch):
     monkeypatch.setattr(cli.runpy, "run_module", run_module)
     cli._run("train")
     assert captured["module_name"] == "simtoolreal_unilab.scripts.train_rlgames_sapg"
-    assert "task=simtoolreal/mujoco" in captured["argv"]
+    assert "task=simtoolreal/mjwarp" in captured["argv"]
     assert "--config-dir" in captured["argv"]
 
 
-@pytest.mark.parametrize(("option", "value"), [("--task", "SimToolReal"), ("--backend", "mujoco")])
+@pytest.mark.parametrize(("option", "value"), [("--task", "SimToolReal"), ("--backend", "mjwarp")])
 def test_cli_rejects_removed_routing_options(monkeypatch, option, value):
     monkeypatch.setattr(sys, "argv", ["simtoolreal-train", option, value])
     monkeypatch.setattr(

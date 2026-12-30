@@ -56,7 +56,7 @@ def urdf_model() -> mujoco.MjModel:
 
 @pytest.fixture(scope="module")
 def entity_set_dir(tmp_path_factory) -> Path:
-    """The B-form entity bootstrap sources (robot/table/floor + object)."""
+    """Standalone robot, table, floor and object sources."""
     from simtoolreal_unilab.tasks.simtoolreal.entity_mjcf_writer import (
         write_bootstrap_entity_set,
     )
@@ -67,52 +67,10 @@ def entity_set_dir(tmp_path_factory) -> Path:
 
 
 @pytest.fixture(scope="module")
-def composed_model(entity_set_dir):
-    """The B-form scene through the official unisim compose_scene (M-J5).
-
-    Replaces the retired A-form task-side composer: robot + table + floor +
-    bootstrap object composed as entities, home keyframe merged by name.
-    """
-    from unisim.dr.types import ModelSourceDescriptor
-    from unisim.entities import EntityInitialState, SceneEntitySpec
-    from unisim.mjcf_compiler import compose_scene
-    from unisim.scene import SceneCfg
-
-    scene = SceneCfg(
-        entity_assets=(
-            SceneEntitySpec(
-                name="robot",
-                source=ModelSourceDescriptor(str(entity_set_dir / "robot.xml")),
-                kind="articulation",
-                root_mode="fixed",
-                initial_state=EntityInitialState(position=(0.0, 0.8, 0.0)),
-            ),
-            SceneEntitySpec(
-                name="table",
-                source=ModelSourceDescriptor(str(entity_set_dir / "table.xml")),
-                kind="rigid",
-                root_mode="kinematic",
-                initial_state=EntityInitialState(position=(0.0, 0.0, 0.38)),
-            ),
-            SceneEntitySpec(
-                name="floor",
-                source=ModelSourceDescriptor(str(entity_set_dir / "floor.xml")),
-                kind="rigid",
-                root_mode="kinematic",
-            ),
-            SceneEntitySpec(
-                name="object",
-                source=ModelSourceDescriptor(str(entity_set_dir / "object_bootstrap.xml")),
-                kind="rigid",
-                root_mode="floating",
-                initial_state=EntityInitialState(position=(0.0, 0.0, 0.63)),
-            ),
-        ),
-        default_keyframe_name="home",
-    )
-    composed = compose_scene(scene, 1, 1 / 120)
-    yield composed.model
-    composed.close()
+def composed_model(training_catalog):
+    """Compile a full visual and collision scene from the real tool pool."""
+    source = training_catalog.root / training_catalog.tools[0]["model"]
+    return mujoco.MjModel.from_xml_path(str(source))
 
 
 def _body_names(model: mujoco.MjModel) -> list[str]:
@@ -144,17 +102,14 @@ def test_robot_compile_contract(robot_model, urdf_model):
 
 
 def test_composed_compile_contract(composed_model):
-    """The B-form composed scene (official compose_scene) keeps the contract."""
+    """The compiled training scene keeps the full model contract."""
     model = composed_model
     assert (model.nq, model.nv, model.nu, model.nmesh) == (36, 35, 29, 40)
     # 72 robot+floor+table geoms + 4 object geoms (handle/head, vis/col).
     assert model.ngeom == 76
     assert model.nkey == 1
     assert model.key_qpos.shape[1] == 36
-    # The composer's XML round-trip quantizes timestep to 6 significant
-    # digits; the backend overwrites opt.timestep with the double sim_dt at
-    # build time, so this never reaches the runtime.
-    assert model.opt.timestep == pytest.approx(1.0 / 120.0, abs=1e-8)
+    assert model.opt.timestep == 1.0 / 120.0
     assert model.opt.integrator == mujoco.mjtIntegrator.mjINT_IMPLICITFAST
     assert model.opt.solver == mujoco.mjtSolver.mjSOL_NEWTON
     assert model.opt.cone == mujoco.mjtCone.mjCONE_ELLIPTIC
@@ -286,7 +241,7 @@ def test_composed_scene_preserves_joint_ranges(entity_set_dir, composed_model):
             # inheritrange=1: actuator ctrlrange tracks the joint range (the
             # compiler's copy can differ by 1 ulp; the joint range itself is
             # asserted to the compose quantization bound above).
-            act_name = f"robot/{bare}_ctrl" if "/" in name else f"{bare}_ctrl"
+            act_name = f"{bare}_ctrl" if "/" in name else f"{bare}_ctrl"
             act = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, act_name)
             assert act >= 0, f"{label}:{act_name}"
             np.testing.assert_allclose(
@@ -352,7 +307,7 @@ def test_body_masses_match_urdf_compile(robot_model, urdf_model):
 def _collision_profiles(model: mujoco.MjModel) -> dict[str, tuple]:
     """Key collision geoms by mesh identity when present, else by geom name.
 
-    Our writer names every geom, as required by the mjbatch variant pack; mesh
+    Our writer names every geom, for MJWarp variant validation; mesh
     identity is the stable key for mesh-backed collision geometry.
     """
     profiles: dict[str, tuple] = {}
@@ -527,19 +482,19 @@ def test_grip_hold_on_urdf_mesh_collision_layer(composed_model):
     ctrl = np.zeros(model.nu)
     for j in range(model.njnt):
         name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_JOINT, j)
-        if name is None or name == "object/object_root_joint":
+        if name is None or name == "object_root_joint":
             continue
         bare = name.rsplit("/", 1)[-1]
-        act = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, f"robot/{bare}_ctrl")
+        act = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_ACTUATOR, f"{bare}_ctrl")
         lo, hi = model.jnt_range[j]
         ctrl[act] = (lo + 0.9 * (hi - lo)) if bare.startswith("left_") else data.qpos[j]
     for _ in range(60):  # close the fist
         data.ctrl[:] = ctrl
         mujoco.mj_step(model, data)
-    palm_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "robot/iiwa14_link_7")
+    palm_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "iiwa14_link_7")
     center = data.xpos[palm_id] + data.xmat[palm_id].reshape(3, 3) @ np.asarray((0.0, -0.02, 0.14))
     obj_adr = model.jnt_qposadr[
-        mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, "object/object_root_joint")
+        mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, "object_root_joint")
     ]
     data.qpos[obj_adr : obj_adr + 3] = center
     data.qpos[obj_adr + 3 : obj_adr + 7] = (1.0, 0.0, 0.0, 0.0)

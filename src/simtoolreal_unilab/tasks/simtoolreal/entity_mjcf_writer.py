@@ -1,25 +1,7 @@
-"""Entity-split MJCF output for SimToolReal.
+"""Build the robot, table and floor used in the MJWarp scene catalog.
 
-MuJoCo consumes these per-entity sources through the official composition
-channel (unisim ``entity_assets`` + ``EntityVariantBinding``) and compiles its
-VariantPack. This module writes the asset set from the single sources of truth
-(``build_robot_mjcf``, the vendored table URDF, the tool catalog) — no second
-copy of any number.  GoalViz is deliberately absent: the headless command hub
-owns the authoritative goal and the B-form scene does not materialize a
-duplicate tool mirror.
-
-Output layout (see ``write_entity_set``):
-    robot.xml            articulation, fixed base, home keyframe embedded
-                         (M2's prepare_worker_scene reads keyframes from
-                         sources, unisim scene_materialization.py:147-149)
-    table.xml            one-body rigid source; pose belongs to the scene
-                         declaration (EntityInitialState), so the body sits
-                         at the origin here
-    floor.xml            one-body rigid plane (M2 adds no implicit ground)
-    tools/tool_*.xml     the 1200 standalone tool MJCFs (no scene)
-    manifest.json        entity declaration records (the exact
-                         SceneEntitySpec/EntityVariantBinding field values
-                         the owner YAML will mirror) + digests
+The standalone entity export also includes the 1,200 tool MJCFs and a
+manifest of their names and digests. The task keeps goal state in tensors.
 """
 
 from __future__ import annotations
@@ -132,16 +114,9 @@ def _normalize_inertials(root: ET.Element) -> None:
 
 
 def _build_robot_entity() -> ET.Element:
-    """Robot tree + the home keyframe (M2 reads keyframes from sources).
-
-    qpos/ctrl are the 29-DoF home pose (ARM_DEFAULT_JOINT_POS + hand zeros);
-    the standalone robot file has no object freejoint — the composer merges
-    in the object home pose at scene level.
-    """
+    """The scene catalog appends the object pose to this 29-joint keyframe."""
     robot = build_robot_mjcf()
     _normalize_inertials(robot)
-    # M-J5: as a composition source the robot must carry the scene's global
-    # option block (unisim compose_scene requires agreeing options).
     robot.append(_scene_option_element())
     home = [ARM_DEFAULT_JOINT_POS[name] for name in JOINT_NAMES_CANONICAL[:7]] + [0.0] * 22
     keyframe = ET.SubElement(robot, "keyframe")
@@ -187,7 +162,7 @@ def _build_table_entity() -> ET.Element:
 
 
 def _build_floor_entity() -> ET.Element:
-    """One-body floor plane (M2 adds no implicit ground; the floor is ours)."""
+    """One-body floor plane for the training scene."""
     mujoco_el = ET.Element("mujoco", {"model": "floor"})
     ET.SubElement(mujoco_el, "compiler", {"angle": "radian"})
     mujoco_el.append(_scene_option_element())
@@ -259,9 +234,7 @@ def write_entity_set(
                 "kind": "rigid",
                 "root_mode": "kinematic",
             },
-            # Use the production entity name even though the variant sources
-            # are tools: this manifest describes the B-form scene consumed by
-            # the owner YAML.
+            # Tool variants occupy the same object slot in every scene.
             TOOL_POOL_TARGET_ENTITY: {
                 "asset_format": "mjcf",
                 "kind": "rigid",
@@ -283,14 +256,7 @@ def write_entity_set(
 
 
 def write_bootstrap_entity_set(out_dir: str | Path) -> dict[str, Path]:
-    """Write the pool-independent entity sources for the scene declaration.
-
-    The owner YAML's ``entity_assets`` needs concrete source files at Hydra
-    resolution time — before the env config's pool knobs (seed/num_per_type)
-    settle.  Robot/table/floor are pool-independent; the object entity's
-    source is one canonical catalog entry (the deterministic bootstrap
-    hammer) whose per-env identity the variant binding replaces at build time.
-    """
+    """Export the robot, table, floor and a deterministic example hammer."""
     from .tool_mjcf_writer import write_tool_mjcf
 
     out_dir = Path(out_dir)

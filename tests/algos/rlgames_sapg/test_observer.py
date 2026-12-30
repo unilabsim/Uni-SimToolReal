@@ -148,3 +148,63 @@ def test_observer_applies_sapg_good_reset_boundary_before_success_aggregation():
     assert values[("successes_per_block/block_0", 4)] == 51.5
     assert values[("successes_per_block/block_1", 4)] == 6.0
     assert values[("current_success_tolerance", 4)] == 0.05
+
+
+def test_vectorized_metrics_match_the_step_observer_over_resets_and_restore():
+    from simtoolreal_unilab.rlgames_sapg.metrics import REWARDS, EpisodeStatistics, block_metrics
+    from simtoolreal_unilab.rlgames_sapg.observer import ExperimentTrackerObserver
+
+    received = {}
+    writer = SimpleNamespace(
+        add_scalar=lambda name, value, frame: received.update({name: float(value)})
+    )
+    tracker = SimpleNamespace(run=None, update_summary=lambda x: None)
+    ref = ExperimentTrackerObserver(tracker)
+    keep, width = 13, 8
+    ref.after_init(SimpleNamespace(writer=writer, games_to_track=keep))
+    target = EpisodeStatistics(width, keep)
+    rng = np.random.default_rng(26)
+    n = width * 6
+    previous = np.zeros(n, np.float32)
+    for epoch in range(12):
+        received.clear()
+        samples = []
+        for _ in range(16):
+            rewards = rng.standard_normal((n, 7), dtype=np.float32)
+            flags = (rng.random((n, 4)) < (0.0 if epoch == 2 else 0.06)).astype(np.float32)
+            goals = rng.integers(0, 51, size=n).astype(np.float32)
+            done = np.flatnonzero(flags.any(1))
+            previous[done] = goals[done]
+            log = dict(
+                episode_cumulative={
+                    **{
+                        name: torch.from_numpy(rewards[:, i]) for i, name in enumerate(REWARDS[:-1])
+                    },
+                    "total_reward": torch.from_numpy(rewards.sum(1)),
+                },
+                episode_final=dict(
+                    successes=torch.from_numpy(goals),
+                    all_goals_hit=torch.from_numpy(flags[:, 1]),
+                    done_fall=torch.from_numpy(flags[:, 0]),
+                    done_max_successes=torch.from_numpy(flags[:, 1]),
+                    done_hand_far=torch.from_numpy(flags[:, 2]),
+                    done_timeout=torch.from_numpy(flags[:, 3]),
+                ),
+                successes=torch.from_numpy(previous),
+                current_success_tolerance=0.075,
+            )
+            ref.process_infos({"log": log}, torch.from_numpy(done), ignore_env_boundary=n - width)
+            samples.append(
+                np.column_stack((rewards[-width:], flags[-width:], goals.reshape(6, width).T))
+            )
+        ref.after_print_stats(epoch * n * 16, epoch + 1, 0)
+        local = target.consume(np.stack(samples)) | block_metrics(previous)
+        local.update({"current_success_tolerance": 0.075, "env/current_success_tolerance": 0.075})
+        assert set(received) == set(local), set(received) ^ set(local)
+        np.testing.assert_allclose(
+            [local[k] for k in received], list(received.values()), rtol=1e-6, atol=1e-6
+        )
+        if epoch == 5:
+            saved = target.state_dict()
+            target = EpisodeStatistics(width, keep)
+            target.load_state_dict(saved)

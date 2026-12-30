@@ -546,8 +546,7 @@ def _emit_visual_geom(
         body,
         "geom",
         {
-            # Every geom is named: the mjbatch variant pack requires unique,
-            # non-empty geom names.
+            # Stable names let us check geometry across compiled scenes.
             "name": name,
             "type": "mesh",
             "mesh": _mesh_asset_name(geometry.mesh_file),
@@ -756,20 +755,8 @@ def write_robot_mjcf(path: Path) -> Path:
     return path
 
 
-# ----------------------------------------------------------------------------
-# Scene physics-solver option block (old-tree scene.xml), shared by the
-# B-form entity sources (M-J5; the A-form scene builders are retired).
-# ----------------------------------------------------------------------------
-
-
 def _scene_option_element() -> ET.Element:
-    """The scene's physics-solver option block (old-tree scene.xml).
-
-    Every B-form entity source carries an identical copy because unisim's
-    entity composition requires agreeing global options across every source
-    (mjcf_compiler ``_options``; timestep excluded — the composer forces
-    ``sim_dt``).
-    """
+    """Use the same solver settings in the robot and standalone sources."""
     physics = load_owner_physics()
     option = ET.Element(
         "option",

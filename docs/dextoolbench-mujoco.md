@@ -1,6 +1,6 @@
 # DexToolBench MuJoCo evaluation
 
-DexToolBench evaluates a SimToolReal policy in 24 committed static MJCF scenes. Each scene combines the KUKA iiwa14 and SHARPA robot with one fixed object layout and task trajectory. The evaluation environment runs one MuJoCo environment at a time and does not use the procedural SimToolReal tool pool.
+DexToolBench evaluates a SimToolReal policy in 24 committed static MJCF scenes. Each scene combines the KUKA iiwa14 and SHARPA robot with one fixed object layout and task trajectory. The evaluation environment runs one MJWarp environment at a time on the GPU and does not use the procedural SimToolReal tool pool.
 
 ## Task catalog
 
@@ -8,7 +8,7 @@ The catalog contains six categories and 24 unique category/object/task combinati
 
 - Hammer: claw and mallet
 - Marker: Sharpie and Staples
-- Eraser: handle eraser
+- Eraser: flat and handle erasers
 - Brush: blue and red brushes
 - Spatula: flat and spoon spatulas
 - Screwdriver: long and short screwdrivers
@@ -26,13 +26,14 @@ Every task has:
 uv run simtoolreal-dextoolbench-interactive
 ```
 
-The launcher starts the MuJoCo worker, renders the selected scene in Viser, and executes zero actions. Category, object, and task controls select any of the 24 combinations.
+The launcher starts the MJWarp worker, renders the selected scene in Viser, and executes zero actions. Category, object, and task controls select any of the 24 combinations.
 
 ## Policy evaluation
 
 ```bash
+RUN='replace-with-run-name'
 uv run simtoolreal-dextoolbench-interactive \
-  --run logs/rlgames_sapg/SimToolReal/<run> \
+  --run "logs/rlgames_sapg/SimToolReal/$RUN" \
   --checkpoint last
 ```
 

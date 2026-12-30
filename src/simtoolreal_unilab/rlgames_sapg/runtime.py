@@ -1,81 +1,83 @@
-"""Thin executor for the vendored native Runner/A2CAgent training path."""
+"""One native SAPG update at a time, with validated update-boundary saves."""
 
 from __future__ import annotations
 
-import copy
-from dataclasses import dataclass
+import json
+import time
 from pathlib import Path
-from typing import Any, Callable, cast
 
-from omegaconf import DictConfig, OmegaConf
+from omegaconf import OmegaConf
 
 from .dependency import require_rlgames_sapg
 
 
-@dataclass(frozen=True)
-class NativeTrainResult:
-    result: Any
-    runner: Any
-    params: dict[str, Any]
-    args: dict[str, str]
+def run_updates(runner, *, on_update=None):
+    from .training_state import save
+
+    settings = runner.params["config"]
+    end, interval = settings["max_epochs"], settings["save_frequency"]
+    if end <= runner.agent.epoch_num:
+        raise ValueError("max_epochs must exceed the epoch in the selected checkpoint")
+    last = runner.directory / "last/model.pth"
+    path = runner.directory / "history.jsonl"
+    meta = runner.metadata()
+    with path.open("x", buffering=1) as stream:
+        stream.write(json.dumps(meta, allow_nan=False) + "\n")
+        print(json.dumps(meta, allow_nan=False), flush=True)
+        while runner.agent.epoch_num < end:
+            start = time.perf_counter()
+            row = runner.step()
+            epoch = row["epoch"]
+            if epoch == 1 or epoch % interval == 0:
+                row["epa_shapes"] = {g.bucket.name: g.epa_shapes for g in runner.env.groups}
+            meter = runner.agent.game_rewards
+            improved = reached = False
+            if int(meter.current_size) > 0:
+                reward = row["episode_reward"] = float(meter.get_mean()[0])
+                improved = epoch >= settings["save_best_after"] and (
+                    runner.best_reward is None or reward > runner.best_reward
+                )
+                if improved:
+                    runner.best_reward = reward
+                    reached = reward > settings["score_to_win"]
+            row["elapsed_seconds"] = time.perf_counter() - start
+            line = json.dumps(row, allow_nan=False)
+            stream.write(line + "\n")
+            if settings["print_stats"]:
+                print(line, flush=True)
+            if on_update:
+                on_update(row)
+            if improved:
+                save(runner, runner.directory / "best/model.pth", policy_only=True)
+            if epoch % interval == 0 or epoch == end or reached:
+                save(runner, last)
+                runner.agent.writer.flush()
+                print(f"Saved epoch {epoch} to {last}", flush=True)
+            if reached:
+                break
+    return row
 
 
-def create_native_runner(observer: object) -> Any:
-    """Construct the pinned native Runner after the dependency identity gate."""
+def execute_native_train(cfg, *, env, directory: Path, checkpoint: Path | None, tracker):
+    """Load the SHA-checked learner only after the dependency and config gates."""
     require_rlgames_sapg()
-    from rl_games.torch_runner import Runner
+    from .runner import Runner
+    from .training_state import restore
+    from .weights import initialize
 
-    return Runner(algo_observer=observer)
+    mode = cfg.algo.checkpoint_load_mode
+    params = OmegaConf.to_container(cfg.rl_games.params, resolve=True)
+    if (mode == "none") != (checkpoint is None) or mode not in {"none", "resume", "weights"}:
+        raise ValueError("Inconsistent checkpoint mode and path")
+    with Runner(env.backend, directory, params) as runner:
+        if mode == "resume":
+            restore(runner, checkpoint)
+        elif mode == "weights":
+            initialize(runner, checkpoint)
 
+        def report(row):
+            if tracker.run is not None:
+                tracker.run.log(row, step=int(row["frame"]))
 
-def _checkpoint_args(checkpoint: str | None, mode: str) -> dict[str, str]:
-    if mode == "none":
-        if checkpoint is not None:
-            raise ValueError("checkpoint must be absent when checkpoint_load_mode=none")
-        return {}
-    if mode not in {"resume", "weights"}:
-        raise ValueError(f"unsupported checkpoint_load_mode: {mode!r}")
-    if not checkpoint:
-        raise ValueError(f"checkpoint is required for checkpoint_load_mode={mode}")
-    return {"checkpoint": checkpoint, "checkpoint_load_mode": mode}
-
-
-def execute_native_train(
-    cfg: DictConfig,
-    *,
-    adapter: object,
-    observer: object,
-    train_dir: str | Path,
-    run_name: str,
-    checkpoint: str | None,
-    checkpoint_load_mode: str,
-    runner_factory: Callable[..., Any] | None = None,
-    verify_dependency: bool = True,
-) -> NativeTrainResult:
-    """Execute the only production rollout/update path: native ``run_train``."""
-    if not run_name.startswith("0_"):
-        raise ValueError("native run_name must start with '0_'")
-    if verify_dependency:
-        require_rlgames_sapg()
-    resolved = OmegaConf.to_container(cfg.rl_games.params, resolve=True)
-    if not isinstance(resolved, dict):
-        raise TypeError("cfg.rl_games.params must resolve to a mapping")
-    if not all(isinstance(key, str) for key in resolved):
-        raise TypeError("cfg.rl_games.params keys must be strings")
-    params = copy.deepcopy(cast(dict[str, Any], resolved))
-    native_config = params["config"]
-    native_config["train_dir"] = str(Path(train_dir))
-    native_config["full_experiment_name"] = run_name
-    native_config["device"] = str(cfg.training.device)
-    native_config["device_name"] = str(cfg.training.device)
-    args = _checkpoint_args(checkpoint, checkpoint_load_mode)
-    factory = runner_factory
-    if factory is None:
-        from rl_games.torch_runner import Runner
-
-        factory = Runner
-    runner = factory(algo_observer=observer)
-    runner.load({"params": params})
-    runner.set_vec_env(adapter)
-    result = runner.run_train(args)
-    return NativeTrainResult(result=result, runner=runner, params=params, args=args)
+        result = run_updates(runner, on_update=report)
+    return result

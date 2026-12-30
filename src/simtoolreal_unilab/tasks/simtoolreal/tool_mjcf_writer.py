@@ -5,13 +5,8 @@ as capsules with a -pi/2 y-rotation, geometry uses visual/collision pairs, and
 floating values preserve full precision. Mass and inertia come directly from
 ``ToolSpec``.
 
-Same-layout rule: the UniSim MuJoCo batch executor requires every fixed
-variant to share one public layout (same entity names and counts; per-variant
-``geom_type``/``geom_size``/``geom_quat``/inertial arrays are natively
-supported).  Every tool therefore emits exactly four geom slots —
-``object_handle_col``/``object_handle_vis``/``object_head_col``/
-``object_head_vis`` — and headless variants (eraser) fill the head slots with
-epsilon-size, non-contacting, fully transparent placeholders.
+Variants share a physical layout within each topology. Tools without heads
+have a single collision primitive, with no placeholder contacts.
 """
 
 from __future__ import annotations
@@ -44,10 +39,6 @@ _QUAT_HANDLE_CYLINDER = "0.7071067811865476 0 -0.7071067811865476 0"  # -pi/2 ab
 _HANDLE_RGBA = "0.55 0.27 0.07 1.0"  # brown (generate_objects.py:78)
 _HEAD_RGBA = "0.5 0.5 0.5 1.0"  # gray (generate_objects.py:232)
 
-# Headless-variant placeholder size: MuJoCo rejects zero geom sizes, so the
-# head slots shrink to an invisible, non-contacting epsilon box instead.
-_PLACEHOLDER_EPS = 1e-6
-
 
 def _fmt(value: float) -> str:
     """17-significant-digit float, the MJCF line's lossless float format."""
@@ -74,11 +65,7 @@ def _handle_geoms(spec: ToolSpec) -> str:
     Mirrors the handle branches of generate_objects.py:47-112 as compiled by
     the URDF line's capsule replacement (scene_utils.py:1701-1706): MJCF box
     sizes are the URDF full sizes halved; cylinders keep their visual shape and
-    gain a capsule collision geom (tool_assets.py:26-38).  Both slots exist in
-    every variant (M-J2 same-layout rule, see module docstring): only the
-    compiled type/size/quat arrays differ per variant, which mjbatch's variant
-    pack supports natively (``geom_type``/``geom_size``/``geom_quat`` are
-    per-variant fields).
+    gain a capsule collision geom (tool_assets.py:26-38).
     """
     if len(spec.handle_scale) == 3:
         half = tuple(v / 2 for v in spec.handle_scale)
@@ -99,26 +86,9 @@ def _handle_geoms(spec: ToolSpec) -> str:
 
 
 def _head_geoms(spec: ToolSpec) -> str:
-    """Head geometry slots at +x past the handle (generate_objects.py:183-204).
-
-    Headless variants (eraser) keep both slots as epsilon-size,
-    non-contacting, fully transparent placeholders so every pool variant has
-    the same public layout (M-J2 same-layout rule).
-    """
+    """Head geometry slots at +x past the handle (generate_objects.py:183-204)."""
     if spec.head_scale is None:
-        size = _fmt3((_PLACEHOLDER_EPS,) * 3)
-        # The collision slot keeps contact bits enabled so the backend's
-        # discardvisual physics pass does not strip it (visual-only geoms are
-        # discarded; layouts must stay identical across variants).  The
-        # epsilon box sits at the body origin, fully enclosed by the handle
-        # collision geom, so it never generates a contact; density=0 keeps it
-        # massless.  The visual slot is discarded uniformly in every variant.
-        return (
-            f'      <geom name="object_head_col" type="box" size="{size}" '
-            f'friction="{_friction()}" density="0" group="3"/>\n'
-            f'      <geom name="object_head_vis" type="box" size="{size}" '
-            'contype="0" conaffinity="0" density="0" group="2" rgba="0.5 0.5 0.5 0"/>\n'
-        )
+        return ""
     assert len(spec.head_scale) == 3, "catalog heads are always boxes (tool_catalog)"
     hlx = spec.head_scale[0]
     x_offset = spec.handle_scale[0] / 2 + hlx / 2
@@ -172,8 +142,7 @@ def _tool_filename(spec: ToolSpec, idx: int) -> str:
 def write_tool_mjcf(spec: ToolSpec, path: Path) -> Path:
     """Serialize one ``ToolSpec`` to a standalone MJCF file.
 
-    Headless specs emit placeholder head slots to preserve the same-layout
-    rule; headed specs emit the handle+head composite. The ``<inertial>``
+    The inertial
     fields are the ToolSpec's own mass, center-of-mass, and diagonal inertia.
     """
     path.write_text(tool_mjcf_text(spec))

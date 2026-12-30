@@ -20,23 +20,23 @@ def test_create_run_directory_uses_native_prefix_and_deterministic_collision_suf
         create_training_run_dir,
     )
 
-    first = create_training_run_dir(tmp_path, sim_backend="mujoco", timestamp="2026-08-21_12-00-00")
+    first = create_training_run_dir(tmp_path, sim_backend="mjwarp", timestamp="2026-08-21_12-00-00")
     second = create_training_run_dir(
-        tmp_path, sim_backend="mujoco", timestamp="2026-08-21_12-00-00"
+        tmp_path, sim_backend="mjwarp", timestamp="2026-08-21_12-00-00"
     )
     evaluation = create_evaluation_run_dir(
-        tmp_path, sim_backend="mujoco", timestamp="2026-08-21_12-00-00"
+        tmp_path, sim_backend="mjwarp", timestamp="2026-08-21_12-00-00"
     )
-    assert first.name == "0_2026-08-21_12-00-00_mujoco"
-    assert second.name == "0_2026-08-21_12-00-00_mujoco_01"
-    assert evaluation.name == "eval_2026-08-21_12-00-00_mujoco"
+    assert first.name == "0_2026-08-21_12-00-00_mjwarp"
+    assert second.name == "0_2026-08-21_12-00-00_mjwarp_01"
+    assert evaluation.name == "eval_2026-08-21_12-00-00_mjwarp"
 
 
 def test_latest_run_and_checkpoint_selection_are_deterministic(tmp_path):
     from simtoolreal_unilab.rlgames_sapg.checkpoint import resolve_native_checkpoint
 
-    old = tmp_path / "0_2026-08-20_12-00-00_mujoco"
-    new = tmp_path / "0_2026-08-21_12-00-00_mujoco"
+    old = tmp_path / "0_2026-08-20_12-00-00_mjwarp"
+    new = tmp_path / "0_2026-08-21_12-00-00_mjwarp"
     _checkpoint(old / "nn/last_0_simtoolreal_sapg_ep_9_rew_0.pth")
     _checkpoint(new / "last/model.pth")
     selected = _checkpoint(new / "nn/last_0_simtoolreal_sapg_ep_12_rew_0.pth")
@@ -48,9 +48,9 @@ def test_latest_run_and_checkpoint_selection_are_deterministic(tmp_path):
 def test_latest_run_ignores_newer_evaluation_siblings(tmp_path):
     from simtoolreal_unilab.rlgames_sapg.checkpoint import resolve_native_checkpoint
 
-    training = tmp_path / "0_2026-08-21_12-00-00_mujoco"
+    training = tmp_path / "0_2026-08-21_12-00-00_mjwarp"
     selected = _checkpoint(training / "nn/last_owner_ep_1_rew_-inf.pth")
-    evaluation = tmp_path / "eval_9999-12-31_23-59-59_mujoco"
+    evaluation = tmp_path / "eval_9999-12-31_23-59-59_mjwarp"
     evaluation.mkdir()
 
     resolved, run = resolve_native_checkpoint(tmp_path, load_run="-1", checkpoint="-1")
@@ -60,9 +60,9 @@ def test_latest_run_ignores_newer_evaluation_siblings(tmp_path):
 def test_latest_run_skips_newer_incomplete_training_run(tmp_path):
     from simtoolreal_unilab.rlgames_sapg.checkpoint import resolve_native_checkpoint
 
-    completed = tmp_path / "0_2026-08-21_12-00-00_mujoco"
+    completed = tmp_path / "0_2026-08-21_12-00-00_mjwarp"
     selected = _checkpoint(completed / "last/model.pth")
-    incomplete = tmp_path / "0_2026-08-22_12-00-00_mujoco"
+    incomplete = tmp_path / "0_2026-08-22_12-00-00_mjwarp"
     incomplete.mkdir()
 
     resolved, run = resolve_native_checkpoint(tmp_path, load_run="-1", checkpoint="-1")
@@ -72,9 +72,9 @@ def test_latest_run_skips_newer_incomplete_training_run(tmp_path):
 def test_explicit_incomplete_run_still_fails_closed(tmp_path):
     from simtoolreal_unilab.rlgames_sapg.checkpoint import resolve_native_checkpoint
 
-    completed = tmp_path / "0_2026-08-21_12-00-00_mujoco"
+    completed = tmp_path / "0_2026-08-21_12-00-00_mjwarp"
     _checkpoint(completed / "last/model.pth")
-    incomplete = tmp_path / "0_2026-08-22_12-00-00_mujoco"
+    incomplete = tmp_path / "0_2026-08-22_12-00-00_mjwarp"
     incomplete.mkdir()
 
     with pytest.raises(FileNotFoundError, match="no native .* checkpoint"):
@@ -84,7 +84,7 @@ def test_explicit_incomplete_run_still_fails_closed(tmp_path):
 def test_explicit_run_relative_checkpoint_is_accepted(tmp_path):
     from simtoolreal_unilab.rlgames_sapg.checkpoint import resolve_native_checkpoint
 
-    run = tmp_path / "0_named_mujoco"
+    run = tmp_path / "0_named_mjwarp"
     expected = _checkpoint(run / "best/model.pth")
     assert resolve_native_checkpoint(tmp_path, load_run=run.name, checkpoint="best/model.pth") == (
         expected.resolve(),

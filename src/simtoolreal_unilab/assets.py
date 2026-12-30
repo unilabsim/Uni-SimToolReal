@@ -3,7 +3,7 @@
 SimToolReal ships the KUKA iiwa14 + SHARPA robot/table URDF sources, while
 DexToolBench ships its complete static-scene, object, trajectory, and viewer
 asset set. Fresh clones therefore need no second checkout. The 1200-tool
-SimToolReal pool is generated procedurally as entity-split MJCF and is not a
+SimToolReal pool is generated procedurally as private MJCF scenes and is not a
 manifest asset.
 """
 

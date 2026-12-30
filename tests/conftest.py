@@ -1,3 +1,14 @@
-"""Shared test bootstrap: apply the compat layer and register the task."""
+"""Keep bytecode out of the immutable vendor inventory, including on collection."""
 
-import simtoolreal_unilab  # noqa: F401  (registers SimToolReal)
+import sys
+
+import pytest
+
+sys.dont_write_bytecode = True
+
+
+@pytest.fixture(scope="session")
+def training_catalog(tmp_path_factory):
+    from simtoolreal_unilab.mjwarp.catalog import Catalog
+
+    return Catalog(tmp_path_factory.mktemp("training_catalog"))

@@ -4,14 +4,15 @@
 
 This repository contains two MuJoCo products:
 
-1. Full-scale SimToolReal teacher training with UniLab TorchEnv, UniSim MuJoCo, mjbatch VariantPack, the 1,200-tool pool, and vendored RL-Games SAPG.
+1. Full-scale SimToolReal teacher training with UniLab TorchEnv, UniSim MJWarp, three fixed topology groups, the 1,200-tool pool, and vendored RL-Games SAPG.
 2. DexToolBench evaluation over 24 committed static MJCF scenes with interactive Viser and policy workflows.
 
-There is one fixed task route: `simtoolreal/mujoco`.
+There is one fixed task route: `simtoolreal/mjwarp`.
 
 ## Layout
 
 - `src/simtoolreal_unilab/`: package configuration, CLI, assets, RL-Games adapter, SimToolReal task, and DexToolBench product
+- `src/simtoolreal_unilab/mjwarp/`: full-scene catalog, topology groups, GPU simulation, and playback
 - `src/simtoolreal_unilab/tasks/simtoolreal/`: SimToolReal task semantics and MJCF generation
 - `src/simtoolreal_unilab/tasks/dextoolbench/`: DexToolBench catalog and direct scene configuration
 - `src/simtoolreal_unilab/dextoolbench/`: worker, policy player, Viser scene, and interactive launcher
@@ -23,11 +24,11 @@ There is one fixed task route: `simtoolreal/mujoco`.
 
 - Use `uv` only for Python dependency and test commands.
 - Exact dependency policy:
-  - `unilab==1.5.0`
-  - `unisim-core[mujoco]==2.1.0`
-  - `mujoco==3.11.0`
+  - `unilab[mjwarp]==1.8.1`
+  - `unisim-core==2.13.0`
+  - `mujoco==4.2.0`
   - `torch==2.14.0+cu130`
-  - `mjbatch-uni==0.2.6.dev0` from Git rev `9da4dc59dccfaeedbbcd1f336553498dc983a99a`
+  - `mujoco-warp==4.2.0`, `warp-lang==1.20.1`, `cuda-bindings==13.4.3`
 - Never edit runtime files under `third_party/simtoolreal_rl_games`; packaging and patch records remain separately documented there.
 - Preserve the SimToolReal action joint-id tuple behavior.
 - Do not add another simulation route, backend switch, compatibility layer, generated asset pool, checkpoint, log, or cache to Git.

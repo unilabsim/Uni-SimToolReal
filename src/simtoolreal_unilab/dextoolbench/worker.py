@@ -1,4 +1,4 @@
-"""MuJoCo child worker for the DexToolBench interactive Viser demo."""
+"""MJWarp child worker for the DexToolBench interactive Viser demo."""
 
 from __future__ import annotations
 
@@ -14,33 +14,14 @@ CONTROL_DT = 1.0 / 60.0
 
 
 def _state(env: Any) -> dict[str, np.ndarray]:
-    from simtoolreal_unilab.tasks.simtoolreal.commands import goal_command
+    from ..mjwarp.environment import read_frame
 
-    robot = env.scene["robot"]
-    object_entity = env.scene["object"]
-    origin = env.scene.env_origins(env.device)[0].detach().cpu().numpy().astype(np.float32)
-    object_view = env.scene.read_plan.body_tensor_view(
-        object_entity, (goal_command(env).object_body_name,)
-    )
-    object_pose = (
-        torch.cat((object_view.pos_w[0, 0], object_view.quat_w[0, 0]))
-        .detach()
-        .cpu()
-        .numpy()
-        .astype(np.float32)
-        .copy()
-    )
-    object_pose[:3] -= origin[:3]
-    hub = goal_command(env)
+    (group,) = env.backend.groups
+    frame = read_frame(group.env, group.task)
     return {
-        "joint_pos": env.scene.read_plan.joint_tensor_view(robot)
-        .joint_pos[0]
-        .detach()
-        .cpu()
-        .numpy()
-        .astype(np.float32),
-        "object_pose_wxyz": object_pose,
-        "goal_pose_wxyz": np.asarray(hub.goal[0], dtype=np.float32),
+        "joint_pos": frame.q[0].detach().cpu().numpy().copy(),
+        "object_pose_wxyz": frame.obj[0, :7].detach().cpu().numpy().copy(),
+        "goal_pose_wxyz": group.task.goal[0].detach().cpu().numpy().copy(),
     }
 
 
@@ -49,15 +30,13 @@ def _episode(
     env: Any,
     policy: Any | None,
 ) -> None:
-    from simtoolreal_unilab.tasks.simtoolreal.commands import goal_command
-
     if policy is not None:
         policy.reset()
     obs, _info = env.reset()
     state = env.step(torch.zeros((1, 29), dtype=torch.float32, device=env.device))
     obs = state.obs["obs"]
-    hub = goal_command(env)
-    max_goals = len(hub._fixed_goals)  # noqa: SLF001 - fixed by this worker's config
+    task = env.backend.groups[0].task
+    max_goals = len(task.spec.goals)
 
     step = 0
     done = False
@@ -88,12 +67,8 @@ def _episode(
         state = env.step(action)
         obs = state.obs["obs"]
         done = bool(state.terminated[0] or state.truncated[0])
-        if done:
-            # Auto-reset has already zeroed goal_count; the terminal count is
-            # preserved in prev_episode_successes (upstream: _prev_episode_successes).
-            successes = max(successes, int(hub.prev_episode_successes[0]))
-        else:
-            successes = max(int(hub.goal_count[0]), int(hub.pending_success[0]))
+        counts = task.previous if done else task.successes
+        successes = max(successes, int(counts[0]))
         step += 1
         conn.send(("state", current_state, successes, max_goals, step))
         remaining = CONTROL_DT - (time.perf_counter() - started)
@@ -112,6 +87,7 @@ def sim_worker(
     config_path: str | None,
     checkpoint_path: str | None,
 ) -> None:
+    env = None
     try:
         from unilab.base import registry
 
@@ -123,7 +99,7 @@ def sim_worker(
         env_cfg_override = build_dextoolbench_env_cfg_override(category, object_name, task_name)
         env = registry.make(
             "DexToolBench",
-            sim_backend="mujoco",
+            sim_backend="mjwarp",
             env_cfg_override=env_cfg_override,
             num_envs=1,
         )
@@ -156,13 +132,10 @@ def sim_worker(
             pass
     finally:
         try:
-            env.close()  # type: ignore[union-attr]
-        except Exception:
-            pass
-        try:
+            if env is not None:
+                env.close()
+        finally:
             conn.close()
-        except OSError:
-            pass
 
 
 __all__ = ["sim_worker"]

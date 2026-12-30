@@ -1,4 +1,4 @@
-"""DexToolBench Interactive Policy Demo — static MJCF + MuJoCo backend."""
+"""DexToolBench Interactive Policy Demo — static MJCF + MJWarp backend."""
 
 from __future__ import annotations
 

@@ -46,5 +46,5 @@ def test_guard_fails_closed_when_distribution_is_missing(monkeypatch):
         raise metadata.PackageNotFoundError
 
     monkeypatch.setattr(dependency.metadata, "distribution", missing)
-    with pytest.raises(RuntimeError, match="--extra mujoco --extra rlgames-sapg"):
+    with pytest.raises(RuntimeError, match="uv sync --locked"):
         dependency.require_rlgames_sapg()

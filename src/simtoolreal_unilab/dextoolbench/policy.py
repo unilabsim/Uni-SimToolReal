@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -42,6 +43,7 @@ class SapgPlayer:
         action_dim: int = 29,
         device: str | None = None,
     ) -> None:
+        sys.dont_write_bytecode = True
         require_rlgames_sapg()
         from rl_games.common import env_configurations
         from rl_games.torch_runner import Runner

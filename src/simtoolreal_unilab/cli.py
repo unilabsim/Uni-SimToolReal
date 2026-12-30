@@ -1,10 +1,11 @@
-"""Fixed SimToolReal MuJoCo command routing.
+"""Fixed SimToolReal MJWarp command routing.
 
 The CLI rejects routing overrides, generates the Hydra task override, and runs
 the owner training module with this package's configuration root.
 """
 
 import argparse
+import os
 import runpy
 import sys
 
@@ -14,6 +15,8 @@ from simtoolreal_unilab.config import CONF_ROOT, DEFAULT_TASK
 def _run(mode):
     parser = argparse.ArgumentParser(prog=f"simtoolreal-{mode}")
     if mode == "play":
+        if not os.environ.get("DISPLAY"):
+            os.environ.setdefault("MUJOCO_GL", "egl")
         parser.add_argument("--checkpoint-file")
     args, overrides = parser.parse_known_args()
     for value in overrides:

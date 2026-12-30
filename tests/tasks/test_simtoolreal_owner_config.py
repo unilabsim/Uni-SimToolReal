@@ -1,4 +1,4 @@
-"""Default owner configuration contract for MuJoCo training."""
+"""Default owner configuration contract for MJWarp training."""
 
 from __future__ import annotations
 
@@ -18,10 +18,10 @@ def compose_defaults():
         return compose(config_name="config")
 
 
-def test_default_owner_routes_to_full_scale_mujoco_training():
+def test_default_owner_routes_to_full_scale_mjwarp_training():
     cfg = compose_defaults()
     assert cfg.training.task_name == "SimToolReal"
-    assert cfg.training.sim_backend == "mujoco"
+    assert cfg.training.sim_backend == "mjwarp"
     assert "smo" + "ke" not in cfg.training
     assert cfg.algo.num_envs == 24576
     assert cfg.env.tool_pool_enabled is True
